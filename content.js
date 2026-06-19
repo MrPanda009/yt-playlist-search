@@ -36,7 +36,18 @@
 		isLoading: false,
 		stopRequested: false,
 		noGrowthStreak: 0,
+		// Fast (API) loader state
+		fastLoaded: false,
+		fastInProgress: false,
+		isLoggedIn: false,
+		loginKnown: false,
 	};
+
+	// In-memory index of the whole playlist. Filled instantly by the fast API
+	// loader (metadata only, no DOM rows) or derived from the DOM in scroll mode.
+	// Each entry: { videoId, title, channel, index, node|null }
+	let playlistIndex = [];
+	let videoNodeMap = new Map();
 
 	const settingsState = {
 		highlightColor: YPT_DEFAULT_SETTINGS.highlightColor,
@@ -44,6 +55,7 @@
 		scrollBehavior: YPT_DEFAULT_SETTINGS.scrollBehavior,
 		autoLoadAll: YPT_DEFAULT_SETTINGS.autoLoadAll,
 		searchMode: YPT_DEFAULT_SETTINGS.searchMode,
+		loadingMethod: YPT_DEFAULT_SETTINGS.loadingMethod,
 	};
 
 	const getScrollBehaviorOption = () =>
@@ -139,6 +151,12 @@
 		loadState.isLoading = false;
 		loadState.stopRequested = false;
 		loadState.noGrowthStreak = 0;
+		loadState.fastLoaded = false;
+		loadState.fastInProgress = false;
+		// Login state persists for the page lifetime (SPA navigation does not
+		// change it), so loginKnown / isLoggedIn are intentionally not reset.
+		playlistIndex = [];
+		videoNodeMap = new Map();
 	};
 
 	const isRendererVisible = (renderer) => {
@@ -423,6 +441,61 @@
 		return "";
 	};
 
+	const getVideoIdFromItem = (item) => {
+		const anchor =
+			item.querySelector("a#thumbnail") ||
+			item.querySelector("a#video-title") ||
+			item.querySelector('a[href*="watch"]');
+		const href = anchor && anchor.getAttribute("href");
+		if (!href) {
+			return null;
+		}
+		try {
+			return new URL(href, window.location.origin).searchParams.get("v");
+		} catch (error) {
+			return null;
+		}
+	};
+
+	// Rebuild the videoId -> rendered DOM node map from whatever is currently in
+	// the DOM. Used to attach fast-loaded index entries to their rows as they
+	// render, and to look up a row when navigating to a match.
+	const refreshNodeMap = () => {
+		videoNodeMap = new Map();
+		for (const item of getVideoItems()) {
+			const id = getVideoIdFromItem(item);
+			if (id) {
+				videoNodeMap.set(id, item);
+			}
+		}
+	};
+
+	// Source of truth for search. In fast mode this is the full fetched index with
+	// node references refreshed from the DOM; otherwise it is derived from the
+	// currently rendered rows (today's behavior).
+	const getEntries = () => {
+		if (loadState.fastLoaded && playlistIndex.length) {
+			refreshNodeMap();
+			for (const entry of playlistIndex) {
+				entry.node = videoNodeMap.get(entry.videoId) || null;
+			}
+			return playlistIndex;
+		}
+		return getVideoItems().map((item, i) => ({
+			videoId: getVideoIdFromItem(item),
+			title: getTitleText(item),
+			channel: getChannelText(item),
+			index: i,
+			node: item,
+		}));
+	};
+
+	const clearHighlights = () => {
+		for (const item of getVideoItems()) {
+			item.classList.remove(HIGHLIGHT_CLASS, ACTIVE_CLASS);
+		}
+	};
+
 	const parseNumberValue = (value) => {
 		if (value === null || value === undefined) {
 			return null;
@@ -671,7 +744,11 @@
 	};
 
 	const updateLoadedState = () => {
-		loadState.loaded = getVideoItems().length;
+		// In fast mode the index is the full playlist; the DOM only holds the rows
+		// YouTube has rendered, so report the fetched count instead.
+		loadState.loaded = loadState.fastLoaded
+			? playlistIndex.length
+			: getVideoItems().length;
 		resolveTotalCount();
 		updateStatus();
 		updateLoadControls();
@@ -715,8 +792,14 @@
 			}, timeoutMs);
 		});
 
-	const autoLoadAll = async () => {
-		if (loadState.isLoading || !currentParts || !ui) {
+	// Fallback loader: coax YouTube into rendering more rows by scrolling and
+	// waiting for new DOM nodes. `until` lets callers (e.g. revealEntry) stop as
+	// soon as a specific row has rendered instead of loading the whole list.
+	const scrollLoadAll = async (options = {}) => {
+		const { until } = options;
+		// Never scroll-load while the fast API loader is active — the two must
+		// never run at the same time.
+		if (loadState.isLoading || loadState.fastInProgress || !currentParts || !ui) {
 			return;
 		}
 
@@ -727,18 +810,28 @@
 		loadState.noGrowthStreak = 0;
 		updateLoadedState();
 
+		if (until && until()) {
+			loadState.isLoading = false;
+			updateLoadedState();
+			return;
+		}
+
 		const maxNoGrowth = 15;
 		while (!loadState.stopRequested) {
-			const total = loadState.total;
+			const items = getVideoItems();
+			const domCount = items.length;
+
+			// When loading the whole list, stop once the DOM has every video.
+			// When seeking a specific row (`until`), let the predicate decide.
 			if (
-				total !== null &&
-				typeof total === "number" &&
-				loadState.loaded >= total
+				!until &&
+				loadState.total !== null &&
+				typeof loadState.total === "number" &&
+				domCount >= loadState.total
 			) {
 				break;
 			}
 
-			const items = getVideoItems();
 			const lastItem = items[items.length - 1];
 			const spinner = getContinuationItem();
 
@@ -785,7 +878,7 @@
 				scrollContainer.dispatchEvent(new Event("scroll", { bubbles: true }));
 			}
 
-			const previousCount = items.length;
+			const previousCount = domCount;
 			const newCount = await waitForNewItems(contents, previousCount, 3000);
 			updateLoadedState();
 
@@ -799,9 +892,14 @@
 				break;
 			}
 
+			if (until && until()) {
+				break;
+			}
+
 			if (
+				!until &&
 				loadState.total !== null &&
-				loadState.loaded >= loadState.total
+				getVideoItems().length >= loadState.total
 			) {
 				break;
 			}
@@ -824,6 +922,304 @@
 		updateMatches(ui.input.value, { resetIndex: false });
 	};
 
+	// --- Fast (API) loader: page-world bridge -------------------------------
+
+	const getRuntime = () =>
+		typeof chrome !== "undefined" && chrome.runtime
+			? chrome
+			: typeof browser !== "undefined" && browser.runtime
+			? browser
+			: null;
+
+	let pageLoaderInjected = false;
+	let pageLoaderReady = false;
+	let readyWaiters = [];
+	let fastTimer = null;
+	let fastFinish = null;
+
+	// Set to true to trace the loading engine in the console (useful if YouTube
+	// changes its playlist data format and the fast loader needs diagnosing).
+	const YPT_DEBUG = false;
+	const ylog = (...args) => {
+		if (YPT_DEBUG) {
+			console.log("[YT-PS]", ...args);
+		}
+	};
+
+	const flushReadyWaiters = () => {
+		const waiters = readyWaiters;
+		readyWaiters = [];
+		waiters.forEach((fn) => fn());
+	};
+
+	// Resolves once we've received any message from pageLoader.js (proof it is
+	// loaded and the bridge works), or after a timeout. Prevents the first
+	// "load" command from being lost if the page-world script hasn't finished
+	// loading yet.
+	const waitForLoaderReady = (timeoutMs) =>
+		new Promise((resolve) => {
+			if (pageLoaderReady) {
+				resolve(true);
+				return;
+			}
+			let done = false;
+			const finish = (value) => {
+				if (done) {
+					return;
+				}
+				done = true;
+				resolve(value);
+			};
+			readyWaiters.push(() => finish(true));
+			setTimeout(() => finish(false), timeoutMs);
+		});
+
+	const sendLoaderCmd = (type) => {
+		try {
+			window.dispatchEvent(
+				new CustomEvent("ypt-loader-cmd", {
+					detail: JSON.stringify({ type }),
+				})
+			);
+		} catch (error) {
+			// ignore
+		}
+	};
+
+	// Inject pageLoader.js into the page's main world once per page load and
+	// start listening for its messages. Survives SPA navigation (the content
+	// script is not reloaded), so later loads just re-send commands.
+	const ensurePageLoaderInjected = () => {
+		if (pageLoaderInjected) {
+			return;
+		}
+		const api = getRuntime();
+		if (!api || !api.runtime || !api.runtime.getURL) {
+			return;
+		}
+		pageLoaderInjected = true;
+		window.addEventListener("ypt-loader-msg", onLoaderMessage);
+		try {
+			const url = api.runtime.getURL("pageLoader.js");
+			const script = document.createElement("script");
+			let src = url;
+			try {
+				if (window.trustedTypes && window.trustedTypes.createPolicy) {
+					const policy = window.trustedTypes.createPolicy("ypt-loader-url", {
+						createScriptURL: (value) => value,
+					});
+					src = policy.createScriptURL(url);
+				}
+			} catch (ttError) {
+				src = url;
+			}
+			script.src = src;
+			script.async = false;
+			(document.head || document.documentElement).appendChild(script);
+			script.remove();
+		} catch (error) {
+			pageLoaderInjected = false;
+		}
+	};
+
+	const FAST_TIMEOUT_MS = 30000;
+
+	const armFastTimeout = () => {
+		clearTimeout(fastTimer);
+		fastTimer = setTimeout(() => {
+			if (fastFinish) {
+				fastFinish(false);
+			}
+		}, FAST_TIMEOUT_MS);
+	};
+
+	const handleFastDone = (msg) => {
+		// Ignore stale messages that arrive after we already gave up (e.g. a
+		// continuation that resolved after the timeout). Otherwise a late result
+		// could mutate state while the scroll fallback is running.
+		if (!loadState.fastInProgress) {
+			return;
+		}
+		const videos = Array.isArray(msg.videos) ? msg.videos : [];
+
+		// Only fall back to scrolling when the fast result is genuinely broken:
+		// either the loader reported it followed continuations but parsed no videos
+		// (an unrecognized item shape), or the count is grossly short of the total
+		// (< 50%). A modest shortfall is normal — deleted/private videos count
+		// toward the playlist total but aren't returned by the API.
+		const realTotal = typeof msg.total === "number" ? msg.total : null;
+		const grosslyShort = realTotal && videos.length < realTotal * 0.5;
+		if (msg.parseLikelyFailed || grosslyShort) {
+			ylog(
+				"fast: unusable (count", videos.length, "of", realTotal,
+				"parseFailed", !!msg.parseLikelyFailed, ") -> fallback"
+			);
+			playlistIndex = [];
+			loadState.fastLoaded = false;
+			if (fastFinish) {
+				fastFinish(false);
+			}
+			return;
+		}
+
+		playlistIndex = videos.map((video, i) => ({
+			videoId: video.videoId,
+			title: video.title || "",
+			channel: video.channel || "",
+			index: typeof video.index === "number" ? video.index : i,
+			node: null,
+		}));
+		loadState.fastLoaded = playlistIndex.length > 0;
+		if (realTotal) {
+			loadState.total = realTotal;
+			loadState.totalChecked = true;
+		}
+		refreshNodeMap();
+		updateLoadedState();
+		if (ui) {
+			updateMatches(ui.input.value, { resetIndex: false });
+		}
+		ylog("fast: done, indexed", playlistIndex.length);
+		if (fastFinish) {
+			fastFinish(loadState.fastLoaded);
+		}
+	};
+
+	const handleFastError = (msg) => {
+		if (msg && msg.loggedIn === false) {
+			loadState.isLoggedIn = false;
+			loadState.loginKnown = true;
+		}
+		if (!loadState.fastInProgress) {
+			return;
+		}
+		if (fastFinish) {
+			fastFinish(false);
+		}
+	};
+
+	function onLoaderMessage(event) {
+		let msg;
+		try {
+			msg = JSON.parse(event.detail);
+		} catch (error) {
+			return;
+		}
+		if (!msg || !msg.type) {
+			return;
+		}
+
+		// Any message proves the page-world loader is live and the bridge works.
+		if (!pageLoaderReady) {
+			pageLoaderReady = true;
+			ylog("pageLoader ready (first message:", msg.type + ")");
+			flushReadyWaiters();
+		}
+		ylog("recv", msg.type, msg.type === "progress" ? msg.loaded : "");
+
+		if (msg.type === "login") {
+			loadState.isLoggedIn = !!msg.loggedIn;
+			loadState.loginKnown = true;
+			return;
+		}
+
+		if (msg.type === "progress") {
+			if (loadState.fastInProgress) {
+				armFastTimeout();
+				if (typeof msg.loaded === "number") {
+					loadState.loaded = msg.loaded;
+				}
+				if (msg.total) {
+					loadState.total = msg.total;
+				}
+				updateStatus();
+				updateLoadControls();
+			}
+			return;
+		}
+
+		if (msg.type === "done") {
+			handleFastDone(msg);
+			return;
+		}
+
+		if (msg.type === "error") {
+			handleFastError(msg);
+		}
+	}
+
+	// Resolves true if the fast loader returned a usable index, false otherwise
+	// (not logged in, internals unavailable, timeout) so the caller can fall back.
+	const fastLoadAll = async () => {
+		if (currentContext !== CONTEXT.BROWSE) {
+			ylog("fast: skip (not browse context)");
+			return false;
+		}
+		ensurePageLoaderInjected();
+		if (!pageLoaderInjected) {
+			ylog("fast: skip (loader injection failed)");
+			return false;
+		}
+
+		// Wait for the page-world loader to be alive before sending the command,
+		// otherwise the very first "load" can be dropped before it starts listening.
+		const ready = await waitForLoaderReady(8000);
+		ylog("fast: loader ready?", ready);
+
+		return await new Promise((resolve) => {
+			loadState.fastInProgress = true;
+			loadState.isLoading = true;
+			loadState.stopRequested = false;
+			updateLoadControls();
+
+			let settled = false;
+			fastFinish = (value) => {
+				if (settled) {
+					return;
+				}
+				settled = true;
+				clearTimeout(fastTimer);
+				fastFinish = null;
+				loadState.fastInProgress = false;
+				loadState.isLoading = false;
+				updateLoadedState();
+				ylog("fast: finished, success?", value);
+				resolve(value);
+			};
+
+			armFastTimeout();
+			sendLoaderCmd("load");
+		});
+	};
+
+	// Engine selection. On the playlist page we always attempt the fast API
+	// loader first (unless the user forced "Classic scroll"). The page-world
+	// loader is the authority on login: it checks yt.config_.LOGGED_IN at the
+	// moment of the request (when config is ready) and replies with an error if
+	// the user is signed out, so we never need a flaky client-side login guess.
+	// Only on a genuine failure do we fall back to scrolling.
+	const loadAll = async () => {
+		if (loadState.isLoading || loadState.fastInProgress) {
+			return;
+		}
+		const method = settingsState.loadingMethod || "auto";
+		const wantsFast =
+			method !== "scroll" && currentContext === CONTEXT.BROWSE;
+		ylog("loadAll: method=", method, "context=", currentContext, "wantsFast=", wantsFast);
+
+		if (wantsFast) {
+			const ok = await fastLoadAll();
+			if (ok) {
+				return;
+			}
+			// Fast path failed (signed out, internals unavailable, or timeout).
+			// Make sure no page-world fetch is left running before scroll-loading.
+			ylog("loadAll: fast failed -> falling back to scroll");
+			sendLoaderCmd("cancel");
+		}
+		await scrollLoadAll();
+	};
+
 	const updateNavigationState = (hasQuery) => {
 		const hasMatches = searchState.matches.length > 0;
 		const disabled = !hasQuery || !hasMatches;
@@ -833,18 +1229,23 @@
 		ui.nextButton.setAttribute("aria-disabled", String(disabled));
 	};
 
+	// Highlights the active match's row if it is currently rendered. Returns the
+	// node when available, otherwise null (fast-mode match not yet in the DOM).
 	const setActiveMatch = () => {
 		if (searchState.index < 0) {
 			return null;
 		}
 
-		const active = searchState.matches[searchState.index];
-		if (!active) {
+		const entry = searchState.matches[searchState.index];
+		if (!entry) {
 			return null;
 		}
 
-		active.classList.add(ACTIVE_CLASS);
-		return active;
+		if (entry.node && entry.node.isConnected) {
+			entry.node.classList.add(ACTIVE_CLASS);
+			return entry.node;
+		}
+		return null;
 	};
 
 	const updateMatches = (query, options) => {
@@ -853,7 +1254,6 @@
 		}
 
 		const normalized = query.trim().toLowerCase();
-		const items = getVideoItems();
 
 		searchState.query = query;
 		searchState.matches = [];
@@ -870,17 +1270,22 @@
 
 		// If query is empty OR if power search mode is triggered but the query is only '@' (empty channel name query)
 		if (normalized.length === 0 || (normalized === "@" && matchQuery.length === 0)) {
-			items.forEach((item) =>
-				item.classList.remove(HIGHLIGHT_CLASS, ACTIVE_CLASS)
-			);
+			clearHighlights();
 			updateCount("");
 			updateNavigationState(false);
 			return;
 		}
 
-		items.forEach((item) => {
-			const titleText = getTitleText(item).toLowerCase();
-			const channelText = getChannelText(item).toLowerCase();
+		// Search runs over the full playlist index (every fetched video in fast
+		// mode, or the rendered rows otherwise). Highlights are applied to rows
+		// that are currently in the DOM; off-DOM matches still count and become
+		// highlighted once their row renders.
+		const entries = getEntries();
+		clearHighlights();
+
+		for (const entry of entries) {
+			const titleText = (entry.title || "").toLowerCase();
+			const channelText = (entry.channel || "").toLowerCase();
 
 			let isMatch = false;
 			if (actualMode === "titles") {
@@ -891,12 +1296,13 @@
 				isMatch = titleText.includes(matchQuery) || channelText.includes(matchQuery);
 			}
 
-			item.classList.toggle(HIGHLIGHT_CLASS, isMatch);
-			item.classList.remove(ACTIVE_CLASS);
 			if (isMatch) {
-				searchState.matches.push(item);
+				searchState.matches.push(entry);
+				if (entry.node && entry.node.isConnected) {
+					entry.node.classList.add(HIGHLIGHT_CLASS);
+				}
 			}
-		});
+		}
 
 		if (searchState.matches.length === 0) {
 			updateCount("0");
@@ -917,6 +1323,39 @@
 		updateNavigationState(true);
 	};
 
+	// Scroll to and highlight a match. If the match's row isn't rendered yet
+	// (fast mode, deep in the list), scroll-load just far enough to render it.
+	const revealEntry = async (entry) => {
+		if (entry.node && entry.node.isConnected) {
+			entry.node.classList.add(ACTIVE_CLASS);
+			entry.node.scrollIntoView({
+				behavior: getScrollBehaviorOption(),
+				block: "center",
+			});
+			return;
+		}
+
+		if (loadState.fastLoaded && currentContext === CONTEXT.BROWSE) {
+			await scrollLoadAll({
+				until: () => {
+					refreshNodeMap();
+					return videoNodeMap.has(entry.videoId);
+				},
+			});
+			refreshNodeMap();
+			const node = videoNodeMap.get(entry.videoId);
+			if (node) {
+				entry.node = node;
+				node.classList.add(HIGHLIGHT_CLASS);
+				node.classList.add(ACTIVE_CLASS);
+				node.scrollIntoView({
+					behavior: getScrollBehaviorOption(),
+					block: "center",
+				});
+			}
+		}
+	};
+
 	const stepMatch = (direction) => {
 		if (searchState.matches.length === 0) {
 			return;
@@ -926,13 +1365,10 @@
 		searchState.index =
 			(searchState.index + direction + total) % total;
 
-		searchState.matches.forEach((item) =>
-			item.classList.remove(ACTIVE_CLASS)
-		);
-		const active = setActiveMatch();
-		if (active) {
-			active.scrollIntoView({ behavior: getScrollBehaviorOption(), block: "center" });
+		for (const item of getVideoItems()) {
+			item.classList.remove(ACTIVE_CLASS);
 		}
+		revealEntry(searchState.matches[searchState.index]);
 	};
 
 	const attachListeners = () => {
@@ -965,7 +1401,7 @@
 
 		if (loadButton.dataset.yptListenerAttached !== "true") {
 			loadButton.addEventListener("click", () => {
-				autoLoadAll();
+				loadAll();
 			});
 			loadButton.dataset.yptListenerAttached = "true";
 		}
@@ -973,6 +1409,9 @@
 		if (stopButton.dataset.yptListenerAttached !== "true") {
 			stopButton.addEventListener("click", () => {
 				loadState.stopRequested = true;
+				if (loadState.fastInProgress) {
+					sendLoaderCmd("cancel");
+				}
 			});
 			stopButton.dataset.yptListenerAttached = "true";
 		}
@@ -1023,10 +1462,30 @@
 		updateMatches(ui.input.value, { resetIndex: false });
 		updateLoadedState();
 
-		if (settingsState.autoLoadAll && !loadState.isLoading && !loadState.stopRequested && loadState.loaded < (loadState.total || 9999)) {
+		// On the playlist page, inject the fast loader and (re-)probe login so the
+		// engine choice is ready before the user clicks "Load all".
+		if (parts.context === CONTEXT.BROWSE) {
+			ensurePageLoaderInjected();
+			sendLoaderCmd("probe");
+		}
+
+		if (
+			settingsState.autoLoadAll &&
+			!loadState.isLoading &&
+			!loadState.fastInProgress &&
+			!loadState.stopRequested &&
+			!loadState.fastLoaded &&
+			loadState.loaded < (loadState.total || 9999)
+		) {
 			setTimeout(() => {
-				if (settingsState.autoLoadAll && !loadState.isLoading && !loadState.stopRequested) {
-					autoLoadAll();
+				if (
+					settingsState.autoLoadAll &&
+					!loadState.isLoading &&
+					!loadState.fastInProgress &&
+					!loadState.stopRequested &&
+					!loadState.fastLoaded
+				) {
+					loadAll();
 				}
 			}, 1000);
 		}

@@ -13,6 +13,7 @@ const coreFiles = [
   'background.js',
   'common.js',
   'content.js',
+  'pageLoader.js',
   'style.css',
   'options.html',
   'options.css',

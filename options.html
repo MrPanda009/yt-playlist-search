@@ -136,12 +136,41 @@
             </div>
           </div>
 
+          <!-- Loading Engine Row -->
+          <div class="setting-item">
+            <div class="setting-info">
+              <label class="setting-title">Playlist Loading Engine</label>
+              <span class="setting-description">How "Load all" pulls in every video so search can cover the whole
+                playlist. <strong>Automatic</strong> uses YouTube's fast internal API to load the entire playlist at once
+                when you're signed in, and falls back to classic scrolling when you're signed out.
+                <strong>Fast</strong> always tries the API first; <strong>Classic</strong> always loads by scrolling the
+                page.</span>
+              <span class="setting-tip">The fast engine needs you to be <strong>signed in to YouTube</strong> — it reuses
+                your existing session to ask YouTube directly, so nothing leaves your browser. Big playlists load in a
+                fraction of the time.</span>
+            </div>
+            <div class="segmented-control three-options">
+              <label class="segment-btn">
+                <input type="radio" name="loadingMethod" value="auto" checked>
+                <span class="segment-label">Automatic</span>
+              </label>
+              <label class="segment-btn">
+                <input type="radio" name="loadingMethod" value="fast">
+                <span class="segment-label">Fast (API)</span>
+              </label>
+              <label class="segment-btn">
+                <input type="radio" name="loadingMethod" value="scroll">
+                <span class="segment-label">Classic scroll</span>
+              </label>
+            </div>
+          </div>
+
           <!-- Auto-Load All Switch Row -->
           <div class="setting-item switch-item">
             <div class="setting-info">
               <label class="setting-title">Auto-Load Playlist Videos</label>
-              <span class="setting-description">Automatically run the "Load all" engine on playlist pages to scroll and
-                cache all contents.</span>
+              <span class="setting-description">Automatically run the selected loading engine on playlist pages so search
+                covers every video the moment the page opens.</span>
             </div>
             <label class="toggle-switch">
               <input type="checkbox" id="autoLoadAll" name="autoLoadAll">

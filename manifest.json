@@ -40,6 +40,16 @@
       ]
     }
   ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "pageLoader.js"
+      ],
+      "matches": [
+        "https://www.youtube.com/*"
+      ]
+    }
+  ],
   "browser_specific_settings": {
     "gecko": {
       "id": "yt-playlist-search-ext@mrpanda009.github.io",

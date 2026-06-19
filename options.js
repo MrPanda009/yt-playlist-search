@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const iconThemeRadios = document.querySelectorAll('input[name="iconTheme"]');
   const scrollBehaviorRadios = document.querySelectorAll('input[name="scrollBehavior"]');
   const searchModeRadios = document.querySelectorAll('input[name="searchMode"]');
+  const loadingMethodRadios = document.querySelectorAll('input[name="loadingMethod"]');
   const autoLoadAllCheckbox = document.getElementById('autoLoadAll');
   const customInput = document.getElementById('custom-color-input');
   const customBubble = document.querySelector('.custom-color-bubble');
@@ -72,6 +73,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // 5. Search Mode
     searchModeRadios.forEach(radio => {
       radio.checked = radio.value === state.searchMode;
+    });
+
+    // 6. Loading Method
+    loadingMethodRadios.forEach(radio => {
+      radio.checked = radio.value === state.loadingMethod;
     });
   };
 
@@ -146,6 +152,15 @@ document.addEventListener('DOMContentLoaded', () => {
     radio.addEventListener('change', (e) => {
       if (e.target.checked) {
         saveSetting('searchMode', e.target.value);
+      }
+    });
+  });
+
+  // Event Listeners: Loading Method radios
+  loadingMethodRadios.forEach(radio => {
+    radio.addEventListener('change', (e) => {
+      if (e.target.checked) {
+        saveSetting('loadingMethod', e.target.value);
       }
     });
   });
