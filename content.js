@@ -23,6 +23,8 @@
 	let currentParts = null;
 	let ui = null;
 	let setupQueued = false;
+	let matchRefreshTimer = null;
+	let inputDebounceTimer = null;
 	const searchState = {
 		query: "",
 		matches: [],
@@ -48,6 +50,14 @@
 	// Each entry: { videoId, title, channel, index, node|null }
 	let playlistIndex = [];
 	let videoNodeMap = new Map();
+	// Set true whenever rendered rows may have changed (mutation observed / state
+	// reset); consumed by ensureNodeMap() so the map is rebuilt at most once per
+	// batch of DOM changes instead of once per search call.
+	let videoNodeMapDirty = true;
+	// Incremented on every state reset (context/renderer change). Long-running
+	// async tasks capture the value at start and abort when it changes, so a
+	// task from a previous page can never touch the new page's state.
+	let loadGeneration = 0;
 
 	const settingsState = {
 		highlightColor: YPT_DEFAULT_SETTINGS.highlightColor,
@@ -144,6 +154,15 @@
 	};
 
 	const resetLoadState = () => {
+		loadGeneration += 1;
+		if (fastFinish) {
+			// A fast load from the previous page is still pending. Settle it as
+			// "aborted" (not false!) so the awaiting loadAll() does NOT fall back
+			// to scroll-loading on the new page, and stop the page-world fetch.
+			const finish = fastFinish;
+			sendLoaderCmd("cancel");
+			finish("aborted");
+		}
 		loadState.loaded = 0;
 		loadState.total = null;
 		loadState.totalApprox = false;
@@ -157,6 +176,7 @@
 		// change it), so loginKnown / isLoggedIn are intentionally not reset.
 		playlistIndex = [];
 		videoNodeMap = new Map();
+		videoNodeMapDirty = true;
 	};
 
 	const isRendererVisible = (renderer) => {
@@ -211,9 +231,9 @@
 	};
 
 	const getBrowsePlaylistParts = () => {
-		const renderer = document.querySelector(
-			"ytd-playlist-video-list-renderer"
-		);
+		const renderer = Array.from(
+			document.querySelectorAll("ytd-playlist-video-list-renderer")
+		).find((el) => !el.closest("[hidden]")) || null;
 		if (!renderer) {
 			return null;
 		}
@@ -252,8 +272,15 @@
 		};
 	};
 
-	const getPlaylistParts = () =>
-		getBrowsePlaylistParts() || getWatchPlaylistParts();
+	// Context must follow the URL, not DOM presence: YouTube's page manager keeps
+	// previous pages' DOM in the document (hidden), so a stale browse renderer can
+	// still match selectors while the user is on a watch page.
+	const getPlaylistParts = () => {
+		if (window.location.pathname === "/watch") {
+			return getWatchPlaylistParts();
+		}
+		return getBrowsePlaylistParts() || getWatchPlaylistParts();
+	};
 
 	const hasChipFilters = () => {
 		const selectors = [
@@ -450,11 +477,10 @@
 		if (!href) {
 			return null;
 		}
-		try {
-			return new URL(href, window.location.origin).searchParams.get("v");
-		} catch (error) {
-			return null;
-		}
+		// Cheap parse — this runs once per rendered row on every node-map refresh,
+		// so avoid the cost of constructing a URL object per row.
+		const match = href.match(/[?&]v=([^&#]+)/);
+		return match ? match[1] : null;
 	};
 
 	// Rebuild the videoId -> rendered DOM node map from whatever is currently in
@@ -468,6 +494,13 @@
 				videoNodeMap.set(id, item);
 			}
 		}
+		videoNodeMapDirty = false;
+	};
+
+	const ensureNodeMap = () => {
+		if (videoNodeMapDirty) {
+			refreshNodeMap();
+		}
 	};
 
 	// Source of truth for search. In fast mode this is the full fetched index with
@@ -475,7 +508,7 @@
 	// currently rendered rows (today's behavior).
 	const getEntries = () => {
 		if (loadState.fastLoaded && playlistIndex.length) {
-			refreshNodeMap();
+			ensureNodeMap();
 			for (const entry of playlistIndex) {
 				entry.node = videoNodeMap.get(entry.videoId) || null;
 			}
@@ -805,6 +838,13 @@
 
 		const { contents, scrollContainer } = currentParts;
 
+		const gen = loadGeneration;
+		const startUrl = window.location.href;
+		// True when a navigation/reset happened mid-load; the loop must abort
+		// without touching state, because a newer setup() owns it now.
+		const isStale = () =>
+			gen !== loadGeneration || window.location.href !== startUrl;
+
 		loadState.isLoading = true;
 		loadState.stopRequested = false;
 		loadState.noGrowthStreak = 0;
@@ -818,6 +858,9 @@
 
 		const maxNoGrowth = 15;
 		while (!loadState.stopRequested) {
+			if (isStale()) {
+				return;
+			}
 			const items = getVideoItems();
 			const domCount = items.length;
 
@@ -880,6 +923,9 @@
 
 			const previousCount = domCount;
 			const newCount = await waitForNewItems(contents, previousCount, 3000);
+			if (isStale()) {
+				return;
+			}
 			updateLoadedState();
 
 			if (newCount <= previousCount) {
@@ -916,6 +962,9 @@
 			await delay(250);
 		}
 
+		if (isStale()) {
+			return;
+		}
 		loadState.isLoading = false;
 		loadState.stopRequested = false;
 		updateLoadedState();
@@ -1208,12 +1257,19 @@
 		ylog("loadAll: method=", method, "context=", currentContext, "wantsFast=", wantsFast);
 
 		if (wantsFast) {
-			const ok = await fastLoadAll();
-			if (ok) {
+			const result = await fastLoadAll();
+			if (result === true) {
 				return;
 			}
-			// Fast path failed (signed out, internals unavailable, or timeout).
-			// Make sure no page-world fetch is left running before scroll-loading.
+			if (result === "aborted") {
+				// Navigation/reset happened mid-load; the new page's setup owns
+				// the state now — do not scroll-load it.
+				ylog("loadAll: fast aborted by navigation");
+				return;
+			}
+			// Fast path genuinely failed (signed out, internals unavailable, or
+			// timeout). Make sure no page-world fetch is left running before
+			// scroll-loading.
 			ylog("loadAll: fast failed -> falling back to scroll");
 			sendLoaderCmd("cancel");
 		}
@@ -1376,7 +1432,10 @@
 
 		if (input.dataset.yptListenerAttached !== "true") {
 			input.addEventListener("input", () => {
-				updateMatches(input.value, { resetIndex: true });
+				clearTimeout(inputDebounceTimer);
+				inputDebounceTimer = setTimeout(() => {
+					updateMatches(input.value, { resetIndex: true });
+				}, 120);
 			});
 
 			input.addEventListener("keydown", (event) => {
@@ -1422,9 +1481,19 @@
 			playlistObserver.disconnect();
 		}
 
+		// YouTube inserts rows in large bursts while loading; recomputing matches
+		// on every mutation batch is O(rows) per batch and O(rows²) overall.
+		// Trailing-edge debounce collapses each burst into one recompute.
 		playlistObserver = new MutationObserver(() => {
-			updateMatches(ui.input.value, { resetIndex: false });
-			updateLoadedState();
+			videoNodeMapDirty = true;
+			clearTimeout(matchRefreshTimer);
+			matchRefreshTimer = setTimeout(() => {
+				if (!ui) {
+					return;
+				}
+				updateMatches(ui.input.value, { resetIndex: false });
+				updateLoadedState();
+			}, 150);
 		});
 
 		playlistObserver.observe(contents, {
