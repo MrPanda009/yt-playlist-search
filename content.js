@@ -34,7 +34,6 @@
 		loaded: 0,
 		total: null,
 		totalApprox: false,
-		totalChecked: false,
 		isLoading: false,
 		stopRequested: false,
 		noGrowthStreak: 0,
@@ -166,7 +165,6 @@
 		loadState.loaded = 0;
 		loadState.total = null;
 		loadState.totalApprox = false;
-		loadState.totalChecked = false;
 		loadState.isLoading = false;
 		loadState.stopRequested = false;
 		loadState.noGrowthStreak = 0;
@@ -543,26 +541,6 @@
 		return Number.isFinite(parsed) ? parsed : null;
 	};
 
-	const extractRunsText = (textData) => {
-		if (!textData) {
-			return "";
-		}
-
-		if (typeof textData === "string") {
-			return textData;
-		}
-
-		if (textData.simpleText) {
-			return textData.simpleText;
-		}
-
-		if (Array.isArray(textData.runs)) {
-			return textData.runs.map((run) => run.text || "").join("");
-		}
-
-		return "";
-	};
-
 	const parseTotalFromText = (text) => {
 		if (!text) {
 			return { total: null, approx: false };
@@ -573,125 +551,6 @@
 		const match = normalized.match(/([0-9][0-9,\.\s]*)\s+videos?/);
 		const parsed = match ? parseNumberValue(match[1]) : parseNumberValue(text);
 		return { total: parsed, approx: isApprox };
-	};
-
-	const findTotalInInitialData = (data) => {
-		if (!data || typeof data !== "object") {
-			return { total: null, approx: false };
-		}
-
-		const queue = [data];
-		const visited = new Set();
-		let steps = 0;
-		const maxSteps = 5000;
-
-		while (queue.length && steps < maxSteps) {
-			const current = queue.shift();
-			steps += 1;
-
-			if (!current || typeof current !== "object") {
-				continue;
-			}
-
-			if (visited.has(current)) {
-				continue;
-			}
-			visited.add(current);
-
-			if (typeof current.totalVideos === "number") {
-				return { total: current.totalVideos, approx: false };
-			}
-
-			if (typeof current.totalVideos === "string") {
-				return { total: parseNumberValue(current.totalVideos), approx: false };
-			}
-
-			if (current.totalVideosText) {
-				const parsed = parseTotalFromText(
-					extractRunsText(current.totalVideosText)
-				);
-				if (parsed.total) {
-					return parsed;
-				}
-			}
-
-			if (Array.isArray(current.stats)) {
-				const statsText = current.stats
-					.map((stat) => extractRunsText(stat))
-					.join(" ");
-				const parsed = parseTotalFromText(statsText);
-				if (parsed.total) {
-					return parsed;
-				}
-			}
-
-			for (const value of Object.values(current)) {
-				if (value && typeof value === "object") {
-					queue.push(value);
-				}
-			}
-		}
-
-		return { total: null, approx: false };
-	};
-
-	const getInitialDataFromPage = () => {
-		try {
-			if (window.ytInitialData && typeof window.ytInitialData === "object") {
-				return window.ytInitialData;
-			}
-		} catch (error) {
-			return null;
-		}
-
-		for (const script of Array.from(document.scripts)) {
-			const text = script.textContent;
-			if (!text || !text.includes("ytInitialData")) {
-				continue;
-			}
-
-			if (text.length > 5000000) {
-				continue;
-			}
-
-			const marker = "ytInitialData =";
-			const markerIndex = text.indexOf(marker);
-			if (markerIndex === -1) {
-				continue;
-			}
-
-			const jsonStart = text.indexOf("{", markerIndex);
-			if (jsonStart === -1) {
-				continue;
-			}
-
-			let depth = 0;
-			let jsonEnd = -1;
-			for (let i = jsonStart; i < text.length; i += 1) {
-				const char = text[i];
-				if (char === "{") {
-					depth += 1;
-				} else if (char === "}") {
-					depth -= 1;
-					if (depth === 0) {
-						jsonEnd = i + 1;
-						break;
-					}
-				}
-			}
-
-			if (jsonEnd === -1) {
-				continue;
-			}
-
-			try {
-				return JSON.parse(text.slice(jsonStart, jsonEnd));
-			} catch (error) {
-				return null;
-			}
-		}
-
-		return null;
 	};
 
 	const getTotalFromDom = () => {
@@ -716,20 +575,15 @@
 		return parseTotalFromText(stats.textContent || "");
 	};
 
+	// Total sources, in priority order: the page-world loader's "total"/"progress"
+	// messages (live page data), then the rendered stats element. The old inline
+	// ytInitialData scan was removed: window.ytInitialData is invisible from the
+	// isolated world, and the <script>-scanning fallback was expensive, fragile
+	// (brace-counting breaks on braces inside JSON strings), and stale after SPA
+	// navigation.
 	const resolveTotalCount = () => {
 		if (loadState.total !== null) {
 			return;
-		}
-
-		if (!loadState.totalChecked) {
-			const initialData = getInitialDataFromPage();
-			const parsed = findTotalInInitialData(initialData);
-			if (parsed.total) {
-				loadState.total = parsed.total;
-				loadState.totalApprox = parsed.approx;
-				return;
-			}
-			loadState.totalChecked = true;
 		}
 
 		const domParsed = getTotalFromDom();
@@ -1089,6 +943,18 @@
 		if (!loadState.fastInProgress) {
 			return;
 		}
+		if (msg.cancelled) {
+			// User pressed Stop mid-fetch: the video list is truncated. Never
+			// install a partial list as the authoritative index — searching it
+			// would silently miss everything past the cancellation point.
+			ylog("fast: cancelled by user, discarding partial index");
+			playlistIndex = [];
+			loadState.fastLoaded = false;
+			if (fastFinish) {
+				fastFinish("aborted");
+			}
+			return;
+		}
 		const videos = Array.isArray(msg.videos) ? msg.videos : [];
 
 		// Only fall back to scrolling when the fast result is genuinely broken:
@@ -1121,7 +987,6 @@
 		loadState.fastLoaded = playlistIndex.length > 0;
 		if (realTotal) {
 			loadState.total = realTotal;
-			loadState.totalChecked = true;
 		}
 		refreshNodeMap();
 		updateLoadedState();
@@ -1169,6 +1034,16 @@
 		if (msg.type === "login") {
 			loadState.isLoggedIn = !!msg.loggedIn;
 			loadState.loginKnown = true;
+			return;
+		}
+
+		if (msg.type === "total") {
+			if (typeof msg.total === "number" && msg.total > 0 && loadState.total === null) {
+				loadState.total = msg.total;
+				loadState.totalApprox = false;
+				updateStatus();
+				updateLoadControls();
+			}
 			return;
 		}
 
@@ -1644,6 +1519,33 @@
 		});
 	};
 
+	// Full cleanup when leaving playlist pages: drop every reference to the old
+	// page's DOM (observers, node maps, match entries) so the detached tree can
+	// be garbage-collected, and stop the document-wide boot observer.
+	const teardown = () => {
+		if (playlistObserver) {
+			playlistObserver.disconnect();
+			playlistObserver = null;
+		}
+		if (bootObserver) {
+			bootObserver.disconnect();
+			bootObserver = null;
+		}
+		clearTimeout(matchRefreshTimer);
+		resetLoadState();
+		searchState.query = "";
+		searchState.matches = [];
+		searchState.index = -1;
+		currentRenderer = null;
+		currentParts = null;
+		currentContext = null;
+		const bar = document.getElementById(SEARCH_BAR_ID);
+		if (bar) {
+			bar.remove();
+		}
+		ui = null;
+	};
+
 	const waitForPlaylist = () => {
 		if (!isPlaylistUrl()) {
 			return;
@@ -1653,13 +1555,16 @@
 		ensureBootObserver();
 	};
 
-	window.addEventListener("yt-navigate-finish", () => {
-		waitForPlaylist();
-	});
+	const onNavigation = () => {
+		if (isPlaylistUrl()) {
+			waitForPlaylist();
+		} else if (currentParts || bootObserver) {
+			teardown();
+		}
+	};
 
-	window.addEventListener("yt-page-data-updated", () => {
-		waitForPlaylist();
-	});
+	window.addEventListener("yt-navigate-finish", onNavigation);
+	window.addEventListener("yt-page-data-updated", onNavigation);
 
 	if (document.readyState === "loading") {
 		document.addEventListener("DOMContentLoaded", waitForPlaylist, {

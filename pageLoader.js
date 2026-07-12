@@ -381,7 +381,26 @@
 		let sawContinuation = false;
 		let token = getContinuationToken(items);
 		ylog("first continuation token?", !!token);
+
+		// Defensive bounds: YouTube serves ~100 videos per continuation page, so the
+		// expected page count is total/100. A repeated token or a runaway page count
+		// means the response shape changed under us — stop rather than hammer the
+		// API with the user's credentials.
+		const seenTokens = new Set();
+		const maxPages = total ? Math.ceil(total / 50) + 10 : 400;
+		let pages = 0;
+
 		while (token && !cancelled && location.href === startUrl) {
+			if (seenTokens.has(token)) {
+				ylog("continuation token repeated — aborting loop");
+				break;
+			}
+			seenTokens.add(token);
+			pages += 1;
+			if (pages > maxPages) {
+				ylog("continuation page cap hit (", maxPages, ") — aborting loop");
+				break;
+			}
 			sawContinuation = true;
 			items = await fetchContinuation(token);
 			if (!items.length) {
@@ -390,6 +409,7 @@
 			collectVideos(items, videos);
 			post({ type: "progress", loaded: videos.length, total });
 			token = getContinuationToken(items);
+			await sleep(50);
 		}
 
 		// A reliable "the parser broke" signal: we followed continuations but they
@@ -404,7 +424,7 @@
 			total: total || null,
 			count: videos.length,
 			parseLikelyFailed,
-			videos,
+			videos: cancelled ? [] : videos,
 			cancelled,
 		});
 	};
@@ -422,6 +442,12 @@
 
 		if (message.type === "probe") {
 			post({ type: "login", loggedIn: isLoggedIn() });
+			// Total comes from live page data (ytd-browse.data), which the
+			// isolated-world content script cannot read itself.
+			const total = getTotal();
+			if (total) {
+				post({ type: "total", total });
+			}
 			return;
 		}
 

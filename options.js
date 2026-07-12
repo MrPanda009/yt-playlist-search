@@ -112,14 +112,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Event Listeners: Custom color inputs
   if (customInput && customBubble) {
+    // <input type="color"> fires "input" continuously while dragging. Writing to
+    // storage.sync per event blows through its 120-writes/minute quota, after
+    // which even the final color fails to save. Preview locally on every event;
+    // persist one batched write on a trailing debounce and on "change".
+    let colorSaveTimer = null;
+    const persistCustomColor = (value) => {
+      clearTimeout(colorSaveTimer);
+      colorSaveTimer = null;
+      storage.set({ customColor: value, highlightColor: 'custom' }, () => {
+        if (extensionApi.runtime.lastError) {
+          console.error('Failed to save settings:', extensionApi.runtime.lastError);
+        }
+      });
+    };
+
     customInput.addEventListener('input', (e) => {
-      saveSetting('customColor', e.target.value);
-      saveSetting('highlightColor', 'custom');
+      state.customColor = e.target.value;
+      state.highlightColor = 'custom';
       applyStateToDOM();
+      clearTimeout(colorSaveTimer);
+      colorSaveTimer = setTimeout(() => persistCustomColor(state.customColor), 300);
     });
 
     customInput.addEventListener('change', (e) => {
-      saveSetting('customColor', e.target.value);
+      state.customColor = e.target.value;
+      state.highlightColor = 'custom';
+      applyStateToDOM();
+      persistCustomColor(e.target.value);
     });
   }
 

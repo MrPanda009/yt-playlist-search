@@ -68,6 +68,17 @@ function copyFiles(targetDir) {
     if (fs.existsSync(path.join(srcAssetsDir, bgImage))) {
       fs.copyFileSync(path.join(srcAssetsDir, bgImage), path.join(destAssetsDir, bgImage));
     }
+
+    // Copy bundled fonts used by the options page
+    const srcFontsDir = path.join(srcAssetsDir, 'fonts');
+    if (fs.existsSync(srcFontsDir)) {
+      const destFontsDir = path.join(destAssetsDir, 'fonts');
+      fs.mkdirSync(destFontsDir, { recursive: true });
+      fs.readdirSync(srcFontsDir).forEach(file => {
+        if (!file.endsWith('.woff2')) return;
+        fs.copyFileSync(path.join(srcFontsDir, file), path.join(destFontsDir, file));
+      });
+    }
   } else {
     console.warn('⚠️ Warning: assets folder not found.');
   }
