@@ -17,6 +17,7 @@ const setIconTheme = (theme) => {
     '16': `icons/yt-playlist-icon-${suffix}-16.png`,
     '32': `icons/yt-playlist-icon-${suffix}-32.png`,
     '48': `icons/yt-playlist-icon-${suffix}-48.png`,
+    '64': `icons/yt-playlist-icon-${suffix}-64.png`,
     '128': `icons/yt-playlist-icon-${suffix}-128.png`
   };
 

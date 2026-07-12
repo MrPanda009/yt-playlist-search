@@ -15,6 +15,20 @@
 		WATCH: "watch",
 	};
 
+	// After an extension reload/update this content script keeps running but all
+	// chrome.* calls throw "Extension context invalidated". runtime.id becomes
+	// undefined at that point — use it as the liveness signal.
+	const isExtensionAlive = () => {
+		try {
+			return Boolean(
+				(typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id) ||
+				(typeof browser !== "undefined" && browser.runtime && browser.runtime.id)
+			);
+		} catch (error) {
+			return false;
+		}
+	};
+
 	let playlistObserver = null;
 	let bootObserver = null;
 	let bootCheckScheduled = false;
@@ -106,13 +120,20 @@
 			return;
 		}
 
-		storage.sync.get({ ...settingsState }, (items) => {
-			Object.assign(settingsState, items);
-			applyHighlightColor(settingsState.highlightColor);
-			updatePlaceholder();
-		});
+		try {
+			storage.sync.get({ ...settingsState }, (items) => {
+				Object.assign(settingsState, items);
+				applyHighlightColor(settingsState.highlightColor);
+				updatePlaceholder();
+			});
+		} catch (error) {
+			// Extension context already invalidated; defaults stay in effect.
+		}
 
 		storage.onChanged.addListener((changes, areaName) => {
+			if (!isExtensionAlive()) {
+				return;
+			}
 			if (areaName === "sync") {
 				let changed = false;
 				let modeChanged = false;
@@ -1089,6 +1110,12 @@
 		// otherwise the very first "load" can be dropped before it starts listening.
 		const ready = await waitForLoaderReady(8000);
 		ylog("fast: loader ready?", ready);
+		if (!ready) {
+			// Loader never announced itself — injection failed or the page is in a
+			// broken state. Fail fast so loadAll() falls back to scrolling now
+			// instead of after the 30s watchdog.
+			return false;
+		}
 
 		return await new Promise((resolve) => {
 			loadState.fastInProgress = true;
@@ -1421,8 +1448,10 @@
 			!loadState.fastLoaded &&
 			loadState.loaded < (loadState.total || 9999)
 		) {
+			const gen = loadGeneration;
 			setTimeout(() => {
 				if (
+					gen === loadGeneration &&
 					settingsState.autoLoadAll &&
 					!loadState.isLoading &&
 					!loadState.fastInProgress &&

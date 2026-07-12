@@ -3,8 +3,8 @@
   "name": "YouTube Playlist Search",
   "version": "2.1.7",
   "description": "Search videos within YouTube playlists",
+  "minimum_chrome_version": "121",
   "permissions": [
-    "activeTab",
     "storage"
   ],
   "background": {
