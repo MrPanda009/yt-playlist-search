@@ -3,7 +3,13 @@
 	--ypt-highlight-rgb: 255, 0, 0;
 }
 
-ytd-browse {
+/* The sticky search bar needs an unclipped ancestor: any overflow other than
+   visible on ytd-browse disables position: sticky. Scope this strictly to the
+   playlist page -- unclipping ytd-browse on home/subscriptions/channel lets
+   YouTube's horizontal carousels (yt-horizontal-list-renderer #items lays every
+   item out in one row and relies on this clip) spill into the document and
+   produce a page-wide horizontal scrollbar. */
+ytd-browse[page-subtype="playlist"] {
 	overflow: visible !important;
 }
 
