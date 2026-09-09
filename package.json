@@ -1,6 +1,6 @@
 {
   "name": "yt-playlist-search",
-  "version": "2.1.8",
+  "version": "2.1.9",
   "description": "YouTube Playlist Search Extension",
   "scripts": {
     "package": "node scripts/package.js"
