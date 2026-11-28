@@ -96,6 +96,14 @@ A automated GitHub Actions workflow is pre-configured in this repository. Whenev
 
 These packages will instantly appear under the **Releases** section of your repository, making it easy for users to download and install them manually!
 
+### Submit a release to Firefox Add-ons
+
+1. Generate [Mozilla Add-ons API credentials](https://addons.mozilla.org/developers/addon/api/key/) as an author of the existing add-on. In the repository’s **Settings → Secrets and variables → Actions**, add the JWT issuer as `AMO_API_KEY` and the JWT secret as `AMO_API_SECRET`.
+2. Publish a stable GitHub Release and wait for `yt-playlist-search-firefox.xpi` to appear under its assets. The tag must match the package’s `manifest.json` version, for example `v2.1.9` for version `2.1.9`.
+3. Go to **Actions → Publish to Extension Stores → Run workflow** on the default branch, enter the release tag, and run it. Select **dry_run** first to check the package and Mozilla credentials before submitting.
+
+The run summary shows Mozilla’s status and links to the version in the Developer Hub when available. If Mozilla already has that version, rerunning the workflow reports its status.
+
 ---
 
 ## 📂 Project Structure

@@ -1,0 +1,87 @@
+name: Publish to Extension Stores
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Tag of a published GitHub Release (for example, v2.1.9)
+        required: true
+        type: string
+      dry_run:
+        description: Validate the release and check its Mozilla Add-ons status
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  firefox:
+    name: Submit to Firefox Add-ons
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: firefox-add-ons
+      cancel-in-progress: false
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      FIREFOX_PACKAGE: yt-playlist-search-firefox.xpi
+
+    steps:
+      - name: Download and verify the release package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v?[0-9]+(\.[0-9]+){0,3}$ ]]; then
+            echo "::error::Enter a numeric release tag such as v2.1.9."
+            exit 1
+          fi
+
+          release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json isDraft,isPrerelease,publishedAt)
+          if ! jq -e '.isDraft == false and .isPrerelease == false and (.publishedAt | strings | length > 0)' \
+            <<< "$release" > /dev/null; then
+            echo "::error::Select a published, stable GitHub Release."
+            exit 1
+          fi
+
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$FIREFOX_PACKAGE"
+
+          version=$(unzip -p "$FIREFOX_PACKAGE" manifest.json | jq -er '.version | strings')
+          if [[ "$version" != "${RELEASE_TAG#v}" ]]; then
+            echo "::error::The Firefox package version must match the GitHub Release tag."
+            exit 1
+          fi
+
+      - name: Submit the listed update to Mozilla
+        id: publish
+        uses: hamzahamidi/publish-to-firefox-add-ons@d68c8e16ec0a95a8370cc3c77d85455627aa2441 # v1.1.0
+        with:
+          api-key: ${{ secrets.AMO_API_KEY }}
+          api-secret: ${{ secrets.AMO_API_SECRET }}
+          addon-id: yt-playlist-search-ext@mrpanda009.github.io
+          zip: ${{ env.FIREFOX_PACKAGE }}
+          channel: listed
+          dry-run: ${{ inputs.dry_run }}
+
+      - name: Summarize the Firefox submission
+        if: ${{ !cancelled() && steps.publish.outputs.result != '' }}
+        shell: bash
+        env:
+          RESULT: ${{ steps.publish.outputs.result }}
+          VERSION: ${{ steps.publish.outputs.version }}
+          STATE: ${{ steps.publish.outputs.state }}
+          EDIT_URL: ${{ steps.publish.outputs.edit-url }}
+        run: |
+          {
+            echo '### Firefox Add-ons'
+            echo
+            printf '| Release | Version | Result | Mozilla status |\n'
+            printf '| --- | --- | --- | --- |\n'
+            printf '| %s | %s | %s | %s |\n' "$RELEASE_TAG" "$VERSION" "$RESULT" "${STATE:-Unavailable}"
+            if [[ -n "$EDIT_URL" ]]; then
+              printf '\n[View version in the Mozilla Developer Hub](%s)\n' "$EDIT_URL"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
