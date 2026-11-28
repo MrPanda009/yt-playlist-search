@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchModeRadios = document.querySelectorAll('input[name="searchMode"]');
   const loadingMethodRadios = document.querySelectorAll('input[name="loadingMethod"]');
   const autoLoadAllCheckbox = document.getElementById('autoLoadAll');
+  const preloadRowsCheckbox = document.getElementById('preloadRows');
   const customInput = document.getElementById('custom-color-input');
   const customBubble = document.querySelector('.custom-color-bubble');
 
@@ -79,6 +80,9 @@ document.addEventListener('DOMContentLoaded', () => {
     loadingMethodRadios.forEach(radio => {
       radio.checked = radio.value === state.loadingMethod;
     });
+
+    // 7. Pre-Render Rows
+    preloadRowsCheckbox.checked = state.preloadRows;
   };
 
   // Load Settings from Sync Storage
@@ -165,6 +169,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // Event Listeners: Auto Load Switch
   autoLoadAllCheckbox.addEventListener('change', (e) => {
     saveSetting('autoLoadAll', e.target.checked);
+  });
+
+  // Event Listeners: Pre-Render Rows Switch
+  preloadRowsCheckbox.addEventListener('change', (e) => {
+    saveSetting('preloadRows', e.target.checked);
   });
 
   // Event Listeners: Search Mode radios

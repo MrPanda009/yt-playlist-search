@@ -193,14 +193,16 @@ ytd-browse[page-subtype="playlist"] {
 }
 
 ytd-playlist-video-renderer.ypt-highlight,
-ytd-playlist-panel-video-renderer.ypt-highlight {
+ytd-playlist-panel-video-renderer.ypt-highlight,
+yt-lockup-view-model.ypt-highlight {
 	border-left: 4px solid var(--ypt-highlight-color, #ff0000);
 	background: rgba(var(--ypt-highlight-rgb, 255, 0, 0), 0.08);
 	box-shadow: 0 0 10px rgba(var(--ypt-highlight-rgb, 255, 0, 0), 0.2);
 }
 
 ytd-playlist-video-renderer.ypt-active,
-ytd-playlist-panel-video-renderer.ypt-active {
+ytd-playlist-panel-video-renderer.ypt-active,
+yt-lockup-view-model.ypt-active {
 	border-left-color: var(--ypt-highlight-color, #ff0000);
 	box-shadow: 0 0 0 2px rgba(var(--ypt-highlight-rgb, 255, 0, 0), 0.6) inset,
 		0 0 12px rgba(var(--ypt-highlight-rgb, 255, 0, 0), 0.35);

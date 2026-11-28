@@ -160,6 +160,23 @@
             </div>
           </div>
 
+          <!-- Pre-Render Rows Switch Row -->
+          <div class="setting-item switch-item">
+            <div class="setting-info">
+              <label class="setting-title">Pre-Render Playlist Rows</label>
+              <span class="setting-description">While "Load all" fetches video titles, quietly render the playlist's rows
+                in the background too, so jumping to a search result is instant instead of waiting for YouTube to lazy-load
+                that part of the list.</span>
+              <span class="setting-tip">Nothing moves on screen while this runs — your scroll position stays exactly
+                where it is. Turn it off if you would rather keep long playlists light on memory; results are still found
+                just as fast, but jumping to one further down the list takes a moment.</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="preloadRows" name="preloadRows">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
           <!-- Auto-Load All Switch Row -->
           <div class="setting-item switch-item">
             <div class="setting-info">

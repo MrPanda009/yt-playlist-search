@@ -5,3 +5,4 @@ node_modules/
 improvement_ideas.md
 graphify-out/
 .agents/
+.playwright-mcp/

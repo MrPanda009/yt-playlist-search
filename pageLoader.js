@@ -107,22 +107,25 @@
 		return "";
 	};
 
-	// Walk the known playlist-page renderer tree to the playlistVideoListRenderer,
-	// falling back to a breadth-first search for resilience against layout changes.
-	const getListFromBrowseData = (data) => {
-		try {
-			const tabs = data?.contents?.twoColumnBrowseResultsRenderer?.tabs;
-			const content = tabs?.[0]?.tabRenderer?.content;
-			const section =
-				content?.sectionListRenderer?.contents?.[0]?.itemSectionRenderer
-					?.contents?.[0];
-			if (section?.playlistVideoListRenderer) {
-				return section.playlistVideoListRenderer;
-			}
-		} catch (error) {
-			// fall through to BFS
+	const unwrapItemSections = (items) =>
+		items.flatMap((item) => item.itemSectionRenderer?.contents || [item]);
+
+	const getPlaylistItems = () => {
+		const data = getBrowseData();
+		const tabs = data?.contents?.twoColumnBrowseResultsRenderer?.tabs;
+		const sections = tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents;
+		const items = Array.isArray(sections) ? unwrapItemSections(sections) : [];
+		const list = items[0]?.playlistVideoListRenderer;
+		if (list) {
+			return list.contents;
 		}
-		return findRendererByKey(data, "playlistVideoListRenderer");
+
+		// Courses put video lockups and the continuation in the section list.
+		if (items.some((item) => item.lockupViewModel?.contentType === "LOCKUP_CONTENT_TYPE_VIDEO")) {
+			return items;
+		}
+
+		return findRendererByKey(data, "playlistVideoListRenderer")?.contents;
 	};
 
 	const findRendererByKey = (root, key) => {
@@ -157,8 +160,6 @@
 		);
 		return (browse && browse.data) || window.ytInitialData || null;
 	};
-
-	const getPlaylistList = () => getListFromBrowseData(getBrowseData());
 
 	// Best-effort total from the sidebar stats ("123 videos"). Returns null if the
 	// shape isn't found; the content script has its own total detection as backup.
@@ -297,8 +298,8 @@
 	// Parse a video from YouTube's newer lockupViewModel shape (used by the
 	// continuation responses), pulling out videoId, title and channel.
 	const parseLockupVideo = (lockup) => {
-		const videoId = lockup && lockup.contentId;
-		if (!videoId) {
+		const { contentId: videoId, contentType } = lockup;
+		if (!videoId || (contentType && contentType !== "LOCKUP_CONTENT_TYPE_VIDEO")) {
 			return null;
 		}
 		const meta = lockup.metadata && lockup.metadata.lockupMetadataViewModel;
@@ -364,8 +365,8 @@
 	const loadEntirePlaylist = async () => {
 		// The playlist data may not be present the instant the user clicks; give it
 		// a moment to appear before deciding it's unavailable.
-		const list = await waitFor(getPlaylistList, READY_TIMEOUT_MS);
-		if (!list || !Array.isArray(list.contents)) {
+		let items = await waitFor(getPlaylistItems, READY_TIMEOUT_MS);
+		if (!Array.isArray(items)) {
 			throw new Error("playlist-data-unavailable");
 		}
 
@@ -373,7 +374,6 @@
 		const videos = [];
 		const startUrl = location.href;
 
-		let items = list.contents;
 		collectVideos(items, videos);
 		post({ type: "progress", loaded: videos.length, total });
 
@@ -402,7 +402,7 @@
 				break;
 			}
 			sawContinuation = true;
-			items = await fetchContinuation(token);
+			items = unwrapItemSections(await fetchContinuation(token));
 			if (!items.length) {
 				break;
 			}
@@ -413,10 +413,10 @@
 		}
 
 		// A reliable "the parser broke" signal: we followed continuations but they
-		// yielded no videos at all (e.g. an unrecognized item shape). A natural
-		// finish that's merely short of `total` is normal — deleted/private videos
-		// count toward the total but aren't returned by the API.
-		const parseLikelyFailed = sawContinuation && videos.length === initialCount;
+		// yielded no videos even though we hadn't reached the reported total.
+		// A complete course can still have a continuation for related courses.
+		const parseLikelyFailed =
+			sawContinuation && videos.length === initialCount && (!total || initialCount < total);
 
 		ylog("done: fetched", videos.length, "of total", total, "parseLikelyFailed", parseLikelyFailed);
 		post({

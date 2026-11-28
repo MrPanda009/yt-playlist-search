@@ -14,6 +14,7 @@
 		BROWSE: "browse",
 		WATCH: "watch",
 	};
+	const LOCKUP_TITLE_SELECTOR = "a.ytLockupMetadataViewModelTitle";
 
 	// After an extension reload/update this content script keeps running but all
 	// chrome.* calls throw "Extension context invalidated". runtime.id becomes
@@ -56,6 +57,8 @@
 		fastInProgress: false,
 		isLoggedIn: false,
 		loginKnown: false,
+		// True while the DOM pump is rendering rows in the background.
+		domPumpActive: false,
 	};
 
 	// In-memory index of the whole playlist. Filled instantly by the fast API
@@ -79,6 +82,7 @@
 		autoLoadAll: YPT_DEFAULT_SETTINGS.autoLoadAll,
 		searchMode: YPT_DEFAULT_SETTINGS.searchMode,
 		loadingMethod: YPT_DEFAULT_SETTINGS.loadingMethod,
+		preloadRows: YPT_DEFAULT_SETTINGS.preloadRows,
 	};
 
 	const getScrollBehaviorOption = () =>
@@ -141,6 +145,11 @@
 					if (key in settingsState) {
 						settingsState[key] = value.newValue;
 						changed = true;
+						// Honor the opt-out immediately rather than letting an
+						// already-running pump finish the list behind the user's back.
+						if (key === "preloadRows" && value.newValue === false) {
+							stopDomPump();
+						}
 						if (key === "searchMode") {
 							modeChanged = true;
 						}
@@ -191,6 +200,9 @@
 		loadState.noGrowthStreak = 0;
 		loadState.fastLoaded = false;
 		loadState.fastInProgress = false;
+		// Never leave a sentinel pinned across a navigation: it would keep
+		// YouTube fetching continuations for a list nobody is looking at.
+		stopDomPump();
 		// Login state persists for the page lifetime (SPA navigation does not
 		// change it), so loginKnown / isLoggedIn are intentionally not reset.
 		playlistIndex = [];
@@ -250,14 +262,31 @@
 	};
 
 	const getBrowsePlaylistParts = () => {
-		const renderer = Array.from(
+		let renderer = Array.from(
 			document.querySelectorAll("ytd-playlist-video-list-renderer")
-		).find((el) => !el.closest("[hidden]")) || null;
-		if (!renderer) {
-			return null;
+		).find((el) => !el.closest("[hidden]"));
+		let contents = renderer?.querySelector("#contents");
+		let videoSelector = "ytd-playlist-video-renderer";
+
+		if (!contents) {
+			const playlistId = new URLSearchParams(window.location.search).get("list");
+			if (!playlistId) {
+				return null;
+			}
+			// Course pages render videos and related courses in separate sections.
+			// Only match lockups whose title links point to a video in this playlist.
+			const listParam = `&list=${CSS.escape(playlistId)}`;
+			const videoLink = `${LOCKUP_TITLE_SELECTOR}[href^="/watch?"]:is([href*="${listParam}&"], [href$="${listParam}"])`;
+			videoSelector = `yt-lockup-view-model:has(${videoLink})`;
+			const sections = document.querySelectorAll(
+				'ytd-browse[page-subtype="playlist"] #primary > yt-section-list-renderer'
+			);
+			renderer = Array.from(sections).find(
+				(el) => !el.closest("[hidden]") && el.querySelector(videoSelector)
+			);
+			contents = renderer?.querySelector(":scope > .ytSectionListRendererContents");
 		}
 
-		const contents = renderer.querySelector("#contents");
 		if (!contents) {
 			return null;
 		}
@@ -265,6 +294,7 @@
 		return {
 			renderer,
 			contents,
+			videoSelector,
 			actionsRow: null,
 			scrollContainer: null,
 			context: CONTEXT.BROWSE,
@@ -285,6 +315,7 @@
 		return {
 			renderer,
 			contents,
+			videoSelector: "ytd-playlist-panel-video-renderer",
 			actionsRow: findWatchActionsRow(renderer),
 			scrollContainer: contents,
 			context: CONTEXT.WATCH,
@@ -410,7 +441,7 @@
 				actionsRow.appendChild(bar);
 			}
 		} else if (renderer && contents) {
-			if (bar.parentElement !== renderer) {
+			if (bar.parentElement !== renderer || bar.nextElementSibling !== contents) {
 				renderer.insertBefore(bar, contents);
 			}
 		} else if (renderer && !bar.parentElement) {
@@ -421,45 +452,25 @@
 	};
 
 	const getVideoItems = () => {
-		if (currentContext === CONTEXT.WATCH) {
-			const root =
-				currentRenderer && currentRenderer.isConnected
-					? currentRenderer
-					: document;
-			return Array.from(
-				root.querySelectorAll("ytd-playlist-panel-video-renderer")
-			);
+		if (!currentParts) {
+			return [];
 		}
-
-		if (currentContext === CONTEXT.BROWSE) {
-			return Array.from(
-				document.querySelectorAll("ytd-playlist-video-renderer")
-			);
-		}
-
-		return Array.from(
-			document.querySelectorAll(
-				"ytd-playlist-video-renderer, ytd-playlist-panel-video-renderer"
-			)
-		);
+		const root = currentContext === CONTEXT.WATCH ? currentRenderer : currentParts.contents;
+		return Array.from(root.querySelectorAll(currentParts.videoSelector));
 	};
 
-	const getContinuationItem = () => {
-		if (currentContext === CONTEXT.WATCH) {
-			const root =
-				currentRenderer && currentRenderer.isConnected
-					? currentRenderer
-					: document;
-			return root.querySelector("ytd-continuation-item-renderer");
-		}
+	// YouTube is migrating the playlist page from Polymer renderers to view
+	// models; the lazy-loading sentinel is `ytd-continuation-item-renderer` on the
+	// old layout and `yt-continuation-item-view-model` on the new one. Match both
+	// so the loaders keep working whichever layout is served.
+	const CONTINUATION_SELECTOR =
+		"ytd-continuation-item-renderer, yt-continuation-item-view-model";
 
-		return document.querySelector(
-			"ytd-playlist-video-list-renderer ytd-continuation-item-renderer"
-		);
-	};
+	const getContinuationItem = () =>
+		currentParts?.renderer.querySelector(CONTINUATION_SELECTOR);
 
 	const getTitleText = (item) => {
-		const title = item.querySelector("#video-title");
+		const title = item.querySelector(`#video-title, ${LOCKUP_TITLE_SELECTOR}`);
 		return title ? title.textContent.trim() : "";
 	};
 
@@ -468,6 +479,7 @@
 			"ytd-channel-name a",
 			"#channel-name a",
 			"#byline a",
+			"yt-lockup-metadata-view-model .ytContentMetadataViewModelMetadataText",
 			"ytd-channel-name",
 			"#channel-name",
 			"#byline-container",
@@ -491,6 +503,7 @@
 		const anchor =
 			item.querySelector("a#thumbnail") ||
 			item.querySelector("a#video-title") ||
+			item.querySelector(LOCKUP_TITLE_SELECTOR) ||
 			item.querySelector('a[href*="watch"]');
 		const href = anchor && anchor.getAttribute("href");
 		if (!href) {
@@ -646,9 +659,12 @@
 		const isComplete =
 			total !== null && typeof total === "number" && loadState.loaded >= total;
 
-		ui.loadButton.disabled = loadState.isLoading || isComplete;
-		ui.loadButton.setAttribute("aria-busy", String(loadState.isLoading));
-		ui.stopButton.hidden = !loadState.isLoading;
+		const busy = loadState.isLoading || loadState.domPumpActive;
+		ui.loadButton.disabled = busy || isComplete;
+		ui.loadButton.setAttribute("aria-busy", String(busy));
+		// Keep Stop available while the pump runs in the background, otherwise a
+		// long list would keep rendering with no way to call it off.
+		ui.stopButton.hidden = !busy;
 	};
 
 	const updateLoadedState = () => {
@@ -844,6 +860,147 @@
 		loadState.stopRequested = false;
 		updateLoadedState();
 		updateMatches(ui.input.value, { resetIndex: false });
+	};
+
+	// --- DOM pump: render rows without moving the viewport ------------------
+	//
+	// YouTube renders the next page of rows when the continuation sentinel (the
+	// spinner at the end of the list) enters the viewport — an
+	// IntersectionObserver drives it. Scrolling down to it is what makes the
+	// classic loader slow, and it drags the user's viewport along with it.
+	//
+	// So instead of moving the viewport to the sentinel, move the sentinel into
+	// the viewport: pin it at the top-left corner, 1px and fully transparent. The
+	// observer sees it intersecting and keeps requesting the next page for as
+	// long as it stays pinned, so the whole list renders back-to-back while the
+	// page stays visually still and the scroll position never changes.
+	//
+	// This runs alongside the fast API loader: the API fills the search index,
+	// the pump fills the DOM, so by the time a search finds a match its row is
+	// already rendered and jumping to it is instant.
+
+	const PIN_STYLE =
+		"position:fixed!important;top:0!important;left:0!important;" +
+		"width:1px!important;height:1px!important;opacity:0!important;" +
+		"pointer-events:none!important;z-index:-1!important;";
+
+	// How long the pump tolerates a pinned sentinel producing no new rows before
+	// concluding YouTube has stopped responding (ticks of PUMP_TICK_MS).
+	const PUMP_TICK_MS = 500;
+	const PUMP_IDLE_TICKS = 12;
+
+	const pumpState = {
+		el: null,
+		prevStyle: null,
+		timer: null,
+	};
+
+	const unpinSentinel = () => {
+		const el = pumpState.el;
+		pumpState.el = null;
+		if (!el) {
+			return;
+		}
+		if (pumpState.prevStyle === null) {
+			el.removeAttribute("style");
+		} else {
+			el.setAttribute("style", pumpState.prevStyle);
+		}
+		pumpState.prevStyle = null;
+	};
+
+	// Pin the current sentinel, or re-pin if YouTube swapped the element or
+	// rewrote its style attribute. Returns false when there is no sentinel left,
+	// which is how the pump learns the list is fully rendered.
+	const pinSentinel = () => {
+		const el = getContinuationItem();
+		if (!el || !el.isConnected) {
+			return false;
+		}
+		if (el === pumpState.el) {
+			if ((el.getAttribute("style") || "").includes("position:fixed")) {
+				return true;
+			}
+			// Style was clobbered by a re-render — fall through and pin again,
+			// treating whatever is there now as the style to restore later.
+		} else {
+			unpinSentinel();
+			pumpState.el = el;
+			pumpState.prevStyle = el.getAttribute("style");
+		}
+		el.setAttribute("style", (pumpState.prevStyle || "") + PIN_STYLE);
+		return true;
+	};
+
+	const stopDomPump = () => {
+		if (pumpState.timer !== null) {
+			clearInterval(pumpState.timer);
+			pumpState.timer = null;
+		}
+		unpinSentinel();
+		if (loadState.domPumpActive) {
+			loadState.domPumpActive = false;
+			updateLoadedState();
+		}
+	};
+
+	const startDomPump = () => {
+		if (loadState.domPumpActive) {
+			return;
+		}
+		// Opt-out: without the pump, rows are only rendered on demand when the
+		// user jumps to a match (revealEntry falls back to scroll-loading).
+		if (settingsState.preloadRows === false) {
+			return;
+		}
+		// The watch-page panel loads its list differently and has no sentinel to
+		// pin; leave that context to the scroll loader.
+		if (currentContext !== CONTEXT.BROWSE) {
+			return;
+		}
+		if (!pinSentinel()) {
+			return;
+		}
+
+		loadState.domPumpActive = true;
+		updateLoadControls();
+
+		const gen = loadGeneration;
+		const startUrl = window.location.href;
+		let lastCount = getVideoItems().length;
+		let idleTicks = 0;
+
+		pumpState.timer = setInterval(() => {
+			if (
+				gen !== loadGeneration ||
+				window.location.href !== startUrl ||
+				loadState.stopRequested
+			) {
+				stopDomPump();
+				return;
+			}
+
+			const count = getVideoItems().length;
+			if (count !== lastCount) {
+				lastCount = count;
+				idleTicks = 0;
+			} else {
+				idleTicks += 1;
+			}
+
+			// No sentinel means every row is rendered — the pump is done.
+			if (!pinSentinel()) {
+				stopDomPump();
+				return;
+			}
+
+			// Pinned but nothing new for a while: YouTube stopped serving
+			// continuations (error, rate limit). Release the pin rather than hold
+			// it open indefinitely.
+			if (idleTicks >= PUMP_IDLE_TICKS) {
+				stopDomPump();
+			}
+		}, PUMP_TICK_MS);
 	};
 
 	// --- Fast (API) loader: page-world bridge -------------------------------
@@ -1150,20 +1307,29 @@
 	// the user is signed out, so we never need a flaky client-side login guess.
 	// Only on a genuine failure do we fall back to scrolling.
 	const loadAll = async () => {
-		if (loadState.isLoading || loadState.fastInProgress) {
+		if (loadState.isLoading || loadState.fastInProgress || loadState.domPumpActive) {
 			return;
 		}
+		loadState.stopRequested = false;
 		const method = settingsState.loadingMethod || "auto";
 		const wantsFast =
 			method !== "scroll" && currentContext === CONTEXT.BROWSE;
 		ylog("loadAll: method=", method, "context=", currentContext, "wantsFast=", wantsFast);
 
 		if (wantsFast) {
+			// Start rendering rows immediately, in parallel with the metadata
+			// fetch. Both target the same playlist and neither blocks the other:
+			// the index is searchable in seconds, and the rows a search matches
+			// are already in the DOM by the time the user jumps to one.
+			startDomPump();
 			const result = await fastLoadAll();
 			if (result === true) {
+				// The pump keeps running in the background and stops itself once
+				// the last row is rendered.
 				return;
 			}
 			if (result === "aborted") {
+				stopDomPump();
 				// Navigation/reset happened mid-load; the new page's setup owns
 				// the state now — do not scroll-load it.
 				ylog("loadAll: fast aborted by navigation");
@@ -1175,6 +1341,8 @@
 			ylog("loadAll: fast failed -> falling back to scroll");
 			sendLoaderCmd("cancel");
 		}
+		// The pump and the scroll loader must never drive the list at once.
+		stopDomPump();
 		await scrollLoadAll();
 	};
 
@@ -1213,9 +1381,11 @@
 
 		const normalized = query.trim().toLowerCase();
 
+		if (options?.resetIndex || query !== searchState.query) {
+			searchState.index = -1;
+		}
 		searchState.query = query;
 		searchState.matches = [];
-		searchState.index = -1;
 
 		let actualMode = settingsState.searchMode;
 		let matchQuery = normalized;
@@ -1228,6 +1398,7 @@
 
 		// If query is empty OR if power search mode is triggered but the query is only '@' (empty channel name query)
 		if (normalized.length === 0 || (normalized === "@" && matchQuery.length === 0)) {
+			searchState.index = -1;
 			clearHighlights();
 			updateCount("");
 			updateNavigationState(false);
@@ -1263,13 +1434,13 @@
 		}
 
 		if (searchState.matches.length === 0) {
+			searchState.index = -1;
 			updateCount("0");
 			updateNavigationState(true);
 			return;
 		}
 
 		if (
-			options?.resetIndex ||
 			searchState.index < 0 ||
 			searchState.index >= searchState.matches.length
 		) {
@@ -1281,8 +1452,35 @@
 		updateNavigationState(true);
 	};
 
+	// Resolve once `videoId` has a rendered row, or null if the pump stops (list
+	// finished without it, stalled, or cancelled) or the cap elapses.
+	const PUMP_WAIT_CAP_MS = 120000;
+
+	const waitForRenderedRow = (videoId) =>
+		new Promise((resolve) => {
+			const started = Date.now();
+			const tick = () => {
+				refreshNodeMap();
+				const node = videoNodeMap.get(videoId);
+				if (node) {
+					resolve(node);
+					return;
+				}
+				if (
+					!loadState.domPumpActive ||
+					Date.now() - started >= PUMP_WAIT_CAP_MS
+				) {
+					resolve(null);
+					return;
+				}
+				setTimeout(tick, 200);
+			};
+			tick();
+		});
+
 	// Scroll to and highlight a match. If the match's row isn't rendered yet
-	// (fast mode, deep in the list), scroll-load just far enough to render it.
+	// (fast mode, deep in the list), wait for the pump to render it — or, if the
+	// pump isn't running, scroll-load just far enough to reach it.
 	const revealEntry = async (entry) => {
 		if (entry.node && entry.node.isConnected) {
 			entry.node.classList.add(ACTIVE_CLASS);
@@ -1294,14 +1492,24 @@
 		}
 
 		if (loadState.fastLoaded && currentContext === CONTEXT.BROWSE) {
-			await scrollLoadAll({
-				until: () => {
-					refreshNodeMap();
-					return videoNodeMap.has(entry.videoId);
-				},
-			});
-			refreshNodeMap();
-			const node = videoNodeMap.get(entry.videoId);
+			// The pump is already rendering the whole list without moving the
+			// viewport; waiting for this row beats scroll-loading over it.
+			let node = loadState.domPumpActive
+				? await waitForRenderedRow(entry.videoId)
+				: null;
+
+			if (!node && !loadState.stopRequested) {
+				stopDomPump();
+				await scrollLoadAll({
+					until: () => {
+						refreshNodeMap();
+						return videoNodeMap.has(entry.videoId);
+					},
+				});
+				refreshNodeMap();
+				node = videoNodeMap.get(entry.videoId);
+			}
+
 			if (node) {
 				entry.node = node;
 				node.classList.add(HIGHLIGHT_CLASS);
@@ -1410,15 +1618,17 @@
 			return false;
 		}
 
-		if (
+		const playlistChanged =
 			parts.renderer !== currentRenderer ||
-			parts.context !== currentContext
-		) {
-			currentRenderer = parts.renderer;
-			currentContext = parts.context;
+			parts.contents !== currentParts?.contents ||
+			parts.context !== currentContext ||
+			parts.videoSelector !== currentParts?.videoSelector;
+		currentRenderer = parts.renderer;
+		currentContext = parts.context;
+		currentParts = parts;
+		if (playlistChanged) {
 			resetLoadState();
 		}
-		currentParts = parts;
 
 		ui = ensureSearchBar(parts.renderer, parts.contents, parts);
 		updatePlaceholder();
@@ -1503,6 +1713,13 @@
 			return true;
 		}
 
+		if (
+			parts.contents !== currentParts?.contents ||
+			parts.videoSelector !== currentParts?.videoSelector
+		) {
+			return true;
+		}
+
 		if (parts.context === CONTEXT.WATCH) {
 			if (!isRendererVisible(parts.renderer)) {
 				return true;
@@ -1561,6 +1778,7 @@
 			bootObserver = null;
 		}
 		clearTimeout(matchRefreshTimer);
+		stopDomPump();
 		resetLoadState();
 		searchState.query = "";
 		searchState.matches = [];

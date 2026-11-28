@@ -18,6 +18,7 @@ const YPT_DEFAULT_SETTINGS = {
 	autoLoadAll: false,
 	searchMode: "titles",
 	loadingMethod: "auto",
+	preloadRows: true,
 };
 
 // Convert a hex color to an "r, g, b" string usable inside rgba()
