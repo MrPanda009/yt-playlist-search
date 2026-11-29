@@ -29,6 +29,7 @@ jobs:
 
     steps:
       - name: Download and verify the release package
+        id: release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -39,7 +40,7 @@ jobs:
           fi
 
           release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-            --json isDraft,isPrerelease,publishedAt)
+            --json isDraft,isPrerelease,publishedAt,body)
           if ! jq -e '.isDraft == false and .isPrerelease == false and (.publishedAt | strings | length > 0)' \
             <<< "$release" > /dev/null; then
             echo "::error::Select a published, stable GitHub Release."
@@ -55,6 +56,14 @@ jobs:
             exit 1
           fi
 
+          release_notes=$(jq -r '.body // ""' <<< "$release")
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "release_notes<<$delimiter"
+            printf '%s\n' "$release_notes"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Submit the listed update to Mozilla
         id: publish
         uses: hamzahamidi/publish-to-firefox-add-ons@d68c8e16ec0a95a8370cc3c77d85455627aa2441 # v1.1.0
@@ -64,6 +73,7 @@ jobs:
           addon-id: yt-playlist-search-ext@mrpanda009.github.io
           zip: ${{ env.FIREFOX_PACKAGE }}
           channel: listed
+          release-notes: ${{ steps.release.outputs.release_notes }}
           dry-run: ${{ inputs.dry_run }}
 
       - name: Summarize the Firefox submission
