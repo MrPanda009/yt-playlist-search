@@ -64,7 +64,7 @@ function copyFiles(targetDir) {
   const destAssetsDir = path.join(targetDir, 'assets');
   if (fs.existsSync(srcAssetsDir)) {
     fs.mkdirSync(destAssetsDir, { recursive: true });
-    const bgImage = 'magicpattern-87PP9Zd7MNo-unsplash.jpg';
+    const bgImage = 'options-background.webp';
     if (fs.existsSync(path.join(srcAssetsDir, bgImage))) {
       fs.copyFileSync(path.join(srcAssetsDir, bgImage), path.join(destAssetsDir, bgImage));
     }
