@@ -1,0 +1,346 @@
+.landing-details {
+  --max-w: 1160px;
+}
+
+.landing-details .container {
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+
+.landing-details section {
+  margin-block: 0;
+  scroll-margin-top: 20px;
+}
+
+.landing-details h2 {
+  margin: 0;
+  font-family: Outfit, sans-serif;
+  font-size: clamp(2rem, 4vw, 3.65rem);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.guide-intro {
+  padding-block: clamp(58px, 8vw, 112px) clamp(58px, 7vw, 96px);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 0%, #211a2c, transparent 49%);
+}
+
+.guide-intro h2 {
+  max-width: 19ch;
+  margin-inline: auto;
+  font-size: clamp(2.65rem, 6.2vw, 5.45rem);
+}
+
+.guide-intro h2 em {
+  color: var(--accent);
+  font-style: normal;
+}
+
+.guide-answer {
+  max-width: 59ch;
+  margin: 22px auto clamp(27px, 4vw, 46px);
+  color: #d0cadf;
+  font-size: clamp(1rem, 1.6vw, 1.16rem);
+  line-height: 1.65;
+}
+
+.guide-answer a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.search-showcase {
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  scroll-margin-top: 20px;
+}
+
+.showcase-stage {
+  padding: clamp(10px, 4vw, 48px);
+  border: 1px solid #c4a4ef37;
+  border-radius: clamp(14px, 2.5vw, 30px);
+  background:
+    radial-gradient(ellipse at 52% 100%, #73436575, transparent 65%),
+    radial-gradient(circle, #ffffff20 1px, transparent 1.5px) 0 0 / 23px 23px,
+    #241e33;
+}
+
+.showcase-stage a,
+.settings-preview {
+  display: block;
+  overflow: hidden;
+  border: 1px solid #d9b8ed39;
+  border-radius: clamp(8px, 1.4vw, 15px);
+  background: #131217;
+}
+
+.showcase-stage a {
+  box-shadow: 0 14px 36px #090611a0;
+}
+
+.showcase-stage a:hover,
+.settings-preview:hover {
+  border-color: var(--accent);
+}
+
+.search-showcase figcaption {
+  padding: 12px 0 0;
+  font-size: 0.875rem;
+}
+
+.guide-related {
+  margin: 18px 0 0;
+  color: var(--muted);
+}
+
+.guide-related a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.guide-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 24px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-step {
+  padding: clamp(16px, 2.2vw, 25px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.guide-step h3,
+.find-note h3 {
+  margin: 0 0 7px;
+  font-family: Outfit, sans-serif;
+  font-size: 1.24rem;
+  line-height: 1.25;
+}
+
+.guide-step p,
+.find-note p,
+.settings-showcase p,
+.faq-rows p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.step-illustration {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 51px;
+  margin-bottom: 20px;
+  padding: 8px 11px;
+  border: 1px solid #ffffff21;
+  border-radius: 8px;
+  background: #221e30;
+  color: #ebe3f9;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.step-play {
+  display: grid;
+  flex: 0 0 33px;
+  height: 25px;
+  place-items: center;
+  border: 1px solid #cbaddb45;
+  border-radius: 5px;
+  background: #ff9cbe20;
+}
+
+.step-play::after {
+  border: solid transparent;
+  border-width: 4px 0 4px 7px;
+  border-left-color: var(--accent);
+  content: "";
+}
+
+.step-loader > :first-child {
+  padding: 2px 9px;
+  border: 1px solid #ff9abb55;
+  border-radius: 5px;
+  color: #ffc1d3;
+  white-space: nowrap;
+}
+
+.step-progress {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #ffa2b9 68%, #3d304d 68%);
+}
+
+.step-match {
+  border-color: #ffa2b971;
+}
+
+.step-match > :first-child {
+  flex: 1;
+  color: #ffc1d3;
+}
+
+.step-match > :nth-child(2) {
+  color: #c8bdd6;
+  white-space: nowrap;
+}
+
+.step-match > :nth-child(n + 3) {
+  display: grid;
+  width: 21px;
+  height: 22px;
+  place-items: center;
+  border-radius: 4px;
+  background: #352b45;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.landing-details kbd {
+  padding: 1px 5px;
+  border: 1px solid #ffffff27;
+  border-radius: 5px;
+  background: #242031;
+  color: var(--text);
+  font-size: 0.85em;
+}
+
+.find-note {
+  display: flex;
+  align-items: center;
+  gap: clamp(15px, 3vw, 30px);
+  padding: clamp(17px, 2.7vw, 29px);
+  border: 1px solid #b49fd139;
+  border-radius: 16px;
+  background: #211b2b;
+  scroll-margin-top: 20px;
+}
+
+.find-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.find-shortcut kbd {
+  padding: 5px 8px;
+  color: #ffc1d3;
+  font-size: 1rem;
+}
+
+.settings-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 70px);
+  padding-block: clamp(64px, 10vw, 132px);
+}
+
+.settings-showcase p {
+  max-width: 39ch;
+  margin-top: 16px;
+}
+
+.settings-preview {
+  padding: clamp(7px, 1.2vw, 14px);
+  background: #201b2b;
+}
+
+.settings-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.guide-faq {
+  padding-bottom: clamp(55px, 8vw, 104px);
+}
+
+.faq-rows {
+  margin-top: 23px;
+  border-top: 1px solid var(--border);
+}
+
+.faq-rows details {
+  border-bottom: 1px solid var(--border);
+}
+
+.faq-rows summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 17px 0;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+
+.faq-rows summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-rows summary:hover {
+  color: var(--accent);
+}
+
+.faq-rows summary::after {
+  flex: 0 0 24px;
+  color: var(--accent);
+  font-size: 1.3rem;
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  content: "+" / "";
+}
+
+.faq-rows details[open] summary::after {
+  content: "−" / "";
+}
+
+.faq-rows p {
+  max-width: 66ch;
+  padding-bottom: 18px;
+}
+
+.landing-details .guide-install {
+  max-width: 1064px;
+  width: calc(100% - 40px);
+  margin-bottom: clamp(55px, 8vw, 104px);
+  padding-block: clamp(35px, 6vw, 74px);
+  border: 1px solid #c4a4ef37;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 110%, #60345293, transparent 80%), #201b2b;
+  text-align: center;
+}
+
+.guide-install .install-links {
+  margin-top: 22px;
+}
+
+@media (max-width: 720px) {
+  .guide-steps,
+  .settings-showcase {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .step-illustration {
+    max-width: 245px;
+  }
+
+  .find-note {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

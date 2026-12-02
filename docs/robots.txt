@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mrpanda009.github.io/yt-playlist-search/sitemap.xml

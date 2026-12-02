@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Search a YouTube Playlist (Chrome &amp; Firefox) — YouTube Playlist Search</title>
+  <meta name="description" content="Learn how to search inside any YouTube playlist—even playlists with 500+ videos. Install the free, open-source YouTube Playlist Search extension for Chrome and Firefox." />
+  <link rel="canonical" href="https://mrpanda009.github.io/yt-playlist-search/" />
+  <link rel="icon" type="image/png" href="assets/icon-128.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="How to Search a YouTube Playlist (Chrome &amp; Firefox)" />
+  <meta property="og:description" content="YouTube has no built-in playlist search and Ctrl+F misses lazy-loaded videos. Search any YouTube playlist instantly with our free, open-source Chrome and Firefox extension." />
+  <meta property="og:url" content="https://mrpanda009.github.io/yt-playlist-search/" />
+  <meta property="og:image" content="https://mrpanda009.github.io/yt-playlist-search/assets/extension-screenshot.png" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="How to Search a YouTube Playlist — YouTube Playlist Search Extension" />
+  <meta name="twitter:description" content="Add a real-time search bar with Auto-Load All to any YouTube playlist on Chrome and Firefox." />
+  <meta name="twitter:image" content="https://mrpanda009.github.io/yt-playlist-search/assets/extension-screenshot.png" />
+
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="landing.css" />
+  <script src="landing.js" defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "YouTube Playlist Search",
+        "applicationCategory": "BrowserApplication",
+        "operatingSystem": "Chrome, Firefox, Edge, Brave, Arc",
+        "softwareVersion": "2.2.0",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "A lightweight, open-source Chrome and Firefox extension that adds a real-time search bar and one-click Auto-Load All to any YouTube playlist.",
+        "url": "https://mrpanda009.github.io/yt-playlist-search/",
+        "downloadUrl": "https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo",
+        "installUrl": [
+          "https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo",
+          "https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/"
+        ],
+        "sameAs": [
+          "https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo",
+          "https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/",
+          "https://github.com/MrPanda009/yt-playlist-search"
+        ],
+        "screenshot": "https://mrpanda009.github.io/yt-playlist-search/assets/extension-screenshot.png",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.en.html"
+      },
+      {
+        "@type": "HowTo",
+        "name": "How to Search Inside a YouTube Playlist",
+        "description": "Step-by-step instructions to search any YouTube playlist, including long playlists with hundreds or thousands of lazy-loaded videos.",
+        "tool": {
+          "@type": "HowToTool",
+          "name": "YouTube Playlist Search browser extension (Chrome or Firefox)"
+        },
+        "step": [
+          {
+            "@type": "HowToStep",
+            "name": "Install YouTube Playlist Search",
+            "text": "Install the free YouTube Playlist Search extension from the Chrome Web Store or Firefox Add-ons."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Open any YouTube playlist",
+            "text": "Navigate to any YouTube playlist page or watch a video inside a playlist. A 'Search in playlist' bar appears automatically."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Click Load all for long playlists",
+            "text": "If the playlist has more than 100 videos, click the 'Load all' button so the extension preloads all lazy-loaded videos."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Type your query and jump between matches",
+            "text": "Enter a video title or keyword in the search bar. Matching videos highlight immediately, and you can press Enter or click < / > to jump between results."
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does YouTube have a built-in search bar for playlists?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. YouTube does not provide a native search bar to search inside a playlist. You can use Ctrl+F on very short playlists, or install a browser extension like YouTube Playlist Search to load and search playlists of any size."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why doesn't Ctrl+F work on long YouTube playlists?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "YouTube lazy-loads playlist items roughly 100 videos at a time. Pressing Ctrl+F only searches videos currently rendered on the page. YouTube Playlist Search includes a one-click 'Load all' button that preloads every video before searching."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does YouTube Playlist Search work on both playlist pages and watch pages?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. It appears as a sticky floating search bar on YouTube playlist pages and sits inline inside the right-side playlist panel when watching a video in a playlist."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is YouTube Playlist Search free and private?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The extension is 100% free, open-source (GPL-3.0), runs locally on youtube.com, and collects zero user data."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="landing">
+  <main>
+    <section class="landing-hero" aria-labelledby="page-title">
+      <header class="hero-header">
+        <a class="brand" href="./">
+          <img src="assets/icon-128.png" alt="" width="30" height="30" />
+          <span>YouTube Playlist Search</span>
+        </a>
+      </header>
+
+      <div class="video-field" aria-hidden="true">
+        <div class="video-tile tile-night">
+          <div class="video-thumbnail">
+            <img src="assets/tiles/night.webp" alt="" width="384" height="216" />
+            <span class="video-time">12:48</span>
+          </div>
+          <div class="video-title">Tokyo after dark</div>
+        </div>
+        <div class="video-tile tile-mountain">
+          <div class="video-thumbnail">
+            <img src="assets/tiles/mountain.webp" alt="" width="384" height="216" loading="lazy" />
+            <span class="video-time">18:06</span>
+          </div>
+          <div class="video-title">Above the clouds</div>
+        </div>
+        <div class="video-tile tile-ramen">
+          <div class="video-thumbnail">
+            <img src="assets/tiles/ramen.webp" alt="" width="384" height="216" />
+            <span class="video-time">9:42</span>
+          </div>
+          <div class="video-title">Homemade miso ramen</div>
+        </div>
+        <div class="video-tile tile-keyboard">
+          <div class="video-thumbnail">
+            <img src="assets/tiles/keyboard.webp" alt="" width="384" height="216" />
+            <span class="video-time">24:18</span>
+          </div>
+          <div class="video-title">Building a quiet keyboard</div>
+        </div>
+        <div class="video-tile tile-planet">
+          <div class="video-thumbnail">
+            <img src="assets/tiles/planet.webp" alt="" width="384" height="216" />
+            <span class="video-time">14:32</span>
+          </div>
+          <div class="video-title">A closer look at Saturn</div>
+        </div>
+        <div class="video-tile tile-wave">
+          <div class="video-thumbnail">
+            <img src="assets/tiles/wave.webp" alt="" width="384" height="216" loading="lazy" />
+            <span class="video-time">7:24</span>
+          </div>
+          <div class="video-title">Chasing the next wave</div>
+        </div>
+        <div class="video-tile tile-tape">
+          <div class="video-thumbnail">
+            <img src="assets/tiles/tape.webp" alt="" width="384" height="216" loading="lazy" />
+            <span class="video-time">32:10</span>
+          </div>
+          <div class="video-title">Making a mixtape</div>
+        </div>
+        <div class="video-tile tile-city">
+          <div class="video-thumbnail">
+            <img src="assets/tiles/city.webp" alt="" width="384" height="216" />
+            <span class="video-time">11:06</span>
+          </div>
+          <div class="video-title">Night photography</div>
+        </div>
+        <div class="video-tile tile-desert">
+          <div class="video-thumbnail">
+            <img src="assets/tiles/desert.webp" alt="" width="384" height="216" />
+            <span class="video-time">16:20</span>
+          </div>
+          <div class="video-title">A weekend in the desert</div>
+        </div>
+        <span class="search-cursor"></span>
+        <span class="match-label">Match found</span>
+      </div>
+
+      <div class="hero-content">
+        <h1 id="page-title">Find that <em>one</em><br />video.</h1>
+        <p>Search inside any YouTube playlist and jump straight to the video you were looking for.</p>
+        <div class="install-links">
+          <a class="install-link install-primary" href="https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo">
+            <img src="assets/chrome-logo.svg" alt="" width="19" height="19" />
+            Add to Chrome
+          </a>
+          <a class="install-link" href="https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/">
+            <img src="assets/firefox-logo.svg" alt="" width="19" height="19" />
+            Add to Firefox
+          </a>
+          <a class="install-link" href="https://github.com/MrPanda009/yt-playlist-search">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.03-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1.01 1.72 2.64 1.22 3.28.93.1-.73.39-1.22.72-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.99 0 0 .95-.3 3.1 1.16a10.8 10.8 0 0 1 5.64 0c2.15-1.46 3.1-1.16 3.1-1.16.61 1.56.23 2.71.11 2.99.72.79 1.16 1.79 1.16 3.02 0 4.32-2.64 5.28-5.15 5.56.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z" />
+            </svg>
+            GitHub
+          </a>
+        </div>
+      </div>
+
+      <a class="hero-scroll" href="#how-to"><span aria-hidden="true"></span> How it works</a>
+      <button class="motion-toggle" type="button" aria-label="Pause animation" hidden>
+        <span aria-hidden="true"></span>
+      </button>
+    </section>
+
+    <link rel="stylesheet" href="guide.css" />
+    <div class="landing-details">
+      <section class="guide-intro" id="how-to" aria-labelledby="guide-title">
+        <div class="container">
+          <h2 id="guide-title">How to search inside <em>a YouTube playlist</em></h2>
+          <p class="guide-answer">Install YouTube Playlist Search for <a href="https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo">Chrome</a> or <a href="https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/">Firefox</a>, then type a title or keyword into <strong>Search in playlist</strong>. For long playlists, click <strong>Load all</strong> first so your search includes videos YouTube hasn’t loaded yet.</p>
+
+          <figure class="search-showcase" id="screenshots">
+            <div class="showcase-stage">
+              <a href="assets/extension-screenshot.png" aria-label="Open the full playlist search screenshot">
+                <img src="assets/playlist-search-detail.webp" alt="A search for neural highlights two matching videos in a YouTube playlist, with previous, next, and Load all controls beside the search box." width="920" height="311" loading="lazy" decoding="async" />
+              </a>
+            </div>
+            <figcaption>The extension highlights matches right inside your playlist.</figcaption>
+          </figure>
+          <p class="guide-related">Looking for a saved video? <a href="watch-later/">See how to search YouTube Watch Later</a>.</p>
+        </div>
+      </section>
+
+      <section class="container guide-workflow" id="features" aria-labelledby="workflow-title">
+        <h2 id="workflow-title">From playlist to match</h2>
+        <ol class="guide-steps">
+          <li class="guide-step">
+            <div class="step-illustration step-playlist" aria-hidden="true">
+              <span class="step-play"></span>
+              <span>Search in playlist</span>
+            </div>
+            <h3>Open a playlist</h3>
+            <p>The search bar appears on YouTube playlist pages and in the playlist panel when you watch a video.</p>
+          </li>
+          <li class="guide-step">
+            <div class="step-illustration step-loader" aria-hidden="true">
+              <span>Load all</span>
+              <span class="step-progress"></span>
+            </div>
+            <h3>Load all if needed</h3>
+            <p>Preload the videos YouTube loads as you scroll. Watch the progress and click <strong>Stop</strong> whenever you want to pause.</p>
+          </li>
+          <li class="guide-step">
+            <div class="step-illustration step-match" aria-hidden="true">
+              <span>neural</span>
+              <span>1 / 2</span>
+              <span>‹</span>
+              <span>›</span>
+            </div>
+            <h3>Search and jump</h3>
+            <p>Type a title or keyword to highlight matches. Press <kbd>Enter</kbd> or use the previous and next controls to jump between them.</p>
+          </li>
+        </ol>
+
+        <div class="find-note" id="why-ctrl-f-fails">
+          <div class="find-shortcut" aria-hidden="true"><kbd>Ctrl</kbd> <span>+</span> <kbd>F</kbd></div>
+          <div>
+            <h3>Why Ctrl+F misses videos in long playlists</h3>
+            <p>Browser Find (<kbd>Ctrl</kbd> + <kbd>F</kbd> or <kbd>⌘</kbd> + <kbd>F</kbd>) only sees the videos already loaded on the page. YouTube loads long playlists in batches as you scroll. <strong>Load all</strong> brings those remaining videos into the page so the extension can search them too.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="container settings-showcase" aria-labelledby="settings-title">
+        <div>
+          <h2 id="settings-title">Make the matches stand out</h2>
+          <p>Choose your highlight color, switch between smooth scrolling and instant jumps, and decide whether to load all videos automatically.</p>
+        </div>
+        <a class="settings-preview" href="assets/settings-screenshot.png" aria-label="Open the full extension settings screenshot">
+          <img src="assets/settings-detail.webp" alt="Extension settings for highlight color, toolbar icon, navigation scrolling, and auto-loading playlist videos, beside a live search preview." width="720" height="466" loading="lazy" decoding="async" />
+        </a>
+      </section>
+
+      <section class="container guide-faq" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Frequently asked questions</h2>
+        <div class="faq-rows">
+          <details>
+            <summary>Does YouTube have a built-in search bar for playlists?</summary>
+            <p>YouTube’s main search looks across YouTube. The extension adds a separate search bar for the playlist you have open.</p>
+          </details>
+          <details>
+            <summary>Can I search my Watch Later or Liked Videos playlist?</summary>
+            <p>Yes. Open Watch Later or Liked Videos on YouTube, then use <strong>Search in playlist</strong>. Click <strong>Load all</strong> first if the list is long. See <a href="watch-later/">how to search YouTube Watch Later</a> with a step-by-step example.</p>
+          </details>
+          <details>
+            <summary>Which browsers are supported?</summary>
+            <p>Use the <a href="https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo">Chrome Web Store</a> for Chrome and Chromium browsers such as Brave, Edge, Arc, Vivaldi, and Opera. For Firefox, use <a href="https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/">Firefox Add-ons</a>.</p>
+          </details>
+          <details>
+            <summary>Does this extension collect any data?</summary>
+            <p>The extension is free and open source under GPL-3.0. It runs on <code>youtube.com</code>, stores your preferences in browser storage, and collects no user data. Read the <a href="privacy/">privacy policy</a> or <a href="https://github.com/MrPanda009/yt-playlist-search">view the source on GitHub</a>.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="container guide-install" aria-labelledby="install-title">
+        <h2 id="install-title">Search your next playlist</h2>
+        <div class="install-links">
+          <a class="install-link install-primary" href="https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo">
+            <img src="assets/chrome-logo.svg" alt="" width="19" height="19" />
+            Add to Chrome
+          </a>
+          <a class="install-link" href="https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/">
+            <img src="assets/firefox-logo.svg" alt="" width="19" height="19" />
+            Add to Firefox
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <span>YouTube Playlist Search &middot; Open Source (GPL-3.0)</span>
+      <div class="footer-links">
+        <a href="https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo">Chrome Web Store</a>
+        <a href="https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/">Firefox Add-ons</a>
+        <a href="https://github.com/MrPanda009/yt-playlist-search">GitHub</a>
+        <a href="privacy/">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
