@@ -1,7 +1,12 @@
 {
   "name": "yt-playlist-search",
   "version": "2.2.1",
-  "description": "YouTube Playlist Search Extension",
+  "description": "Search inside any YouTube playlist instantly. Open-source Chrome and Firefox extension with Auto-Load All.",
+  "homepage": "https://mrpanda009.github.io/yt-playlist-search/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MrPanda009/yt-playlist-search.git"
+  },
   "scripts": {
     "package": "node scripts/package.js"
   },

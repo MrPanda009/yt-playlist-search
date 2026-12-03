@@ -17,6 +17,63 @@
   <link rel="stylesheet" href="../landing.css" />
   <link rel="stylesheet" href="../guide.css" />
   <link rel="stylesheet" href="watch-later.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "YouTube Playlist Search",
+        "applicationCategory": "BrowserApplication",
+        "operatingSystem": "Chrome, Firefox, Edge, Brave, Arc",
+        "softwareVersion": "2.2.1",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "url": "https://mrpanda009.github.io/yt-playlist-search/",
+        "downloadUrl": "https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo",
+        "installUrl": [
+          "https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo",
+          "https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/"
+        ],
+        "sameAs": [
+          "https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo",
+          "https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/",
+          "https://github.com/MrPanda009/yt-playlist-search"
+        ]
+      },
+      {
+        "@type": "HowTo",
+        "name": "How to Search YouTube Watch Later",
+        "description": "Find a saved video in your YouTube Watch Later playlist, including older videos that YouTube hasn't loaded yet.",
+        "tool": {
+          "@type": "HowToTool",
+          "name": "YouTube Playlist Search browser extension (Chrome or Firefox)"
+        },
+        "step": [
+          {
+            "@type": "HowToStep",
+            "name": "Install YouTube Playlist Search and open Watch Later",
+            "text": "Install the free YouTube Playlist Search extension for Chrome or Firefox, then open your YouTube Watch Later playlist."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Click Load all for long playlists",
+            "text": "Click the Load all button above the video list so the extension preloads older saved videos that YouTube lazy-loads."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Search for a word in the title",
+            "text": "Type a keyword into Search in playlist. Matching videos highlight immediately, and you can press Enter or use the previous and next controls to jump between them."
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body class="landing">
   <header class="watch-header">
@@ -104,7 +161,7 @@
           <li><strong>No search bar:</strong> Check that YouTube Playlist Search is enabled in your desktop browser, then refresh the Watch Later page.</li>
           <li><strong>No matches after loading:</strong> Try one word from the title, check that you’re in the right YouTube account, and look in any other playlist where you might have saved the video.</li>
         </ul>
-        <p>For other playlists, see <a href="../#how-to">how to search inside a YouTube playlist</a>.</p>
+        <p>For other playlists, see <a href="../#how-to">how to search inside a YouTube playlist</a> or <a href="../liked-videos/">how to search YouTube Liked Videos</a>.</p>
       </section>
     </article>
   </main>

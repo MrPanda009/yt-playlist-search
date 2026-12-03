@@ -2,7 +2,8 @@
   "manifest_version": 3,
   "name": "YouTube Playlist Search",
   "version": "2.2.1",
-  "description": "Search videos within YouTube playlists",
+  "description": "Search inside any YouTube playlist instantly. Auto-load all videos in long playlists, highlight matches, and jump to results.",
+  "homepage_url": "https://mrpanda009.github.io/yt-playlist-search/",
   "minimum_chrome_version": "121",
   "permissions": [
     "storage"

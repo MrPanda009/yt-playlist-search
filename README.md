@@ -2,10 +2,13 @@
 
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/fdjhibinfblcmmmfaibkbbghljhjlcgo?style=flat-square&color=4285F4&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo)
 [![Firefox Add-on](https://img.shields.io/amo/v/youtube-playlist-search-ext?style=flat-square&color=FF7139&logo=firefox-browser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/)
+[![Website](https://img.shields.io/badge/Guide-How%20to%20Search%20YouTube%20Playlists-FF0000?style=flat-square)](https://mrpanda009.github.io/yt-playlist-search/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-%E2%9D%A4-red?style=flat-square)](#)
 
-A lightweight, **100% open-source** browser extension for **Google Chrome** and **Mozilla Firefox** that injects a powerful, real-time search and navigation interface directly into YouTube playlists. Find any video instantly in playlists of any size.
+A lightweight, **100% open-source** browser extension for **Google Chrome** and **Mozilla Firefox** that lets you **search inside any YouTube playlist** in real time. Because YouTube has no built-in playlist search and lazy-loads long playlists (breaking `Ctrl+F`), this extension adds a native-feeling search bar with one-click **Auto-Load All** so you can find any video in playlists of any size.
+
+👉 **Quick Guide & FAQ:** [How to Search a YouTube Playlist](https://mrpanda009.github.io/yt-playlist-search/)
 
 ---
 
@@ -34,16 +37,21 @@ A lightweight, **100% open-source** browser extension for **Google Chrome** and 
 
 ## 🛠️ Installation
 
-- **Google Chrome, Brave, Edge, Arc & Chromium:** [Install from the Chrome Web Store](https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo)
+### Install from Browser Extension Stores (Recommended)
 
-### For Google Chrome & Chromium Browsers
+- **Google Chrome, Brave, Edge, Arc & Chromium:** [Install from the Chrome Web Store](https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo)
+- **Mozilla Firefox:** [Install from Firefox Add-ons (AMO)](https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/)
+
+### Manual / Developer Installation
+
+#### Google Chrome & Chromium Browsers
 
 1. Clone or download this repository.
 2. Open Chrome and navigate to `chrome://extensions/`.
 3. Enable **Developer mode** (toggle in the top-right corner).
 4. Click **Load unpacked** in the top-left and select the project folder containing `manifest.json`.
 
-### For Mozilla Firefox
+#### Mozilla Firefox
 
 1. Open Firefox and navigate to `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on...**.

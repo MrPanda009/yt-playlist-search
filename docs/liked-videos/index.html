@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Search YouTube Liked Videos | YouTube Playlist Search</title>
+  <meta name="description" content="Find any video in your YouTube Liked Videos playlist—even if you have thousands of liked videos. Use the free, open-source Chrome and Firefox extension." />
+  <link rel="canonical" href="https://mrpanda009.github.io/yt-playlist-search/liked-videos/" />
+  <link rel="icon" type="image/png" href="../assets/icon-128.png" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="How to Search YouTube Liked Videos" />
+  <meta property="og:description" content="Search inside your YouTube Liked Videos playlist, including older likes that Ctrl+F misses." />
+  <meta property="og:url" content="https://mrpanda009.github.io/yt-playlist-search/liked-videos/" />
+  <meta property="og:image" content="https://mrpanda009.github.io/yt-playlist-search/assets/extension-screenshot.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="../landing.css" />
+  <link rel="stylesheet" href="../guide.css" />
+  <link rel="stylesheet" href="../watch-later/watch-later.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "YouTube Playlist Search",
+        "applicationCategory": "BrowserApplication",
+        "operatingSystem": "Chrome, Firefox, Edge, Brave, Arc",
+        "softwareVersion": "2.2.1",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "url": "https://mrpanda009.github.io/yt-playlist-search/",
+        "downloadUrl": "https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo",
+        "installUrl": [
+          "https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo",
+          "https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/"
+        ],
+        "sameAs": [
+          "https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo",
+          "https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/",
+          "https://github.com/MrPanda009/yt-playlist-search"
+        ]
+      },
+      {
+        "@type": "HowTo",
+        "name": "How to Search YouTube Liked Videos",
+        "description": "Search inside your YouTube Liked Videos playlist, including older videos beyond the first 100 that YouTube lazy-loads.",
+        "tool": {
+          "@type": "HowToTool",
+          "name": "YouTube Playlist Search browser extension (Chrome or Firefox)"
+        },
+        "step": [
+          {
+            "@type": "HowToStep",
+            "name": "Install YouTube Playlist Search and open Liked Videos",
+            "text": "Install the free YouTube Playlist Search extension for Chrome or Firefox, then open your YouTube Liked Videos playlist."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Click Load all to load older liked videos",
+            "text": "Click the Load all button above the video list so the extension preloads older liked videos that YouTube only loads when you scroll."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Type a keyword and jump to matches",
+            "text": "Enter part of the video title into Search in playlist. Matching videos highlight immediately, and you can press Enter or click the previous and next controls to jump between them."
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="landing">
+  <header class="watch-header">
+    <div class="container">
+      <a class="brand" href="../">
+        <img src="../assets/icon-128.png" alt="" width="30" height="30" />
+        <span>YouTube Playlist Search</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="landing-details">
+    <article class="container watch-guide">
+      <header class="watch-intro">
+        <h1>How to search <em>YouTube Liked Videos</em></h1>
+        <p>YouTube has no built-in search bar for your Liked Videos playlist, and pressing <kbd>Ctrl</kbd> + <kbd>F</kbd> only searches the most recent ~100 likes loaded on screen. Install <strong>YouTube Playlist Search</strong> for Chrome or Firefox, open <a href="https://www.youtube.com/playlist?list=LL">your Liked Videos playlist</a>, click <strong>Load all</strong>, and search by any word in the title.</p>
+        <div class="install-links">
+          <a class="install-link install-primary" href="https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo">
+            <img src="../assets/chrome-logo.svg" alt="" width="19" height="19" />
+            Add to Chrome
+          </a>
+          <a class="install-link" href="https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/">
+            <img src="../assets/firefox-logo.svg" alt="" width="19" height="19" />
+            Add to Firefox
+          </a>
+        </div>
+      </header>
+
+      <section class="watch-section" aria-labelledby="steps-title">
+        <h2 id="steps-title">Search your Liked Videos in 3 steps</h2>
+        <ol class="watch-steps">
+          <li><strong>Open Liked Videos.</strong> Sign in to YouTube on your desktop browser and open <a href="https://www.youtube.com/playlist?list=LL">Liked Videos</a> from the sidebar (<strong>You → Liked videos</strong>).</li>
+          <li><strong>Preload older likes.</strong> Refresh the page if it was already open before installing. Click <strong>Load all</strong> next to the search bar to load older liked videos automatically—you can click <strong>Stop</strong> anytime if you only want to load recent months.</li>
+          <li><strong>Filter and jump to matches.</strong> Type a keyword from the video title into <strong>Search in playlist</strong>. Matching videos glow immediately; press <kbd>Enter</kbd> or use the previous and next arrows to jump directly to each match.</li>
+        </ol>
+      </section>
+
+      <section class="watch-section" aria-labelledby="limit-title">
+        <h2 id="limit-title">Why YouTube’s Liked Videos playlist is hard to search</h2>
+        <p>YouTube caps the Liked Videos playlist display at up to 5,000 videos and lazy-loads them in batches as you scroll. Without loading the full list, browser Find (<kbd>Ctrl</kbd> + <kbd>F</kbd> or <kbd>⌘</kbd> + <kbd>F</kbd>) misses everything farther down. <strong>Load all</strong> fetches those batches for you so your search covers the whole playlist.</p>
+
+        <figure class="search-showcase watch-screenshot">
+          <div class="showcase-stage">
+            <a href="../assets/extension-screenshot.png" aria-label="Open the full extension screenshot">
+              <img src="../assets/playlist-search-detail.webp" alt="The extension’s search field, previous and next controls, Load all button, and two highlighted results." width="920" height="311" loading="lazy" decoding="async" />
+            </a>
+          </div>
+          <figcaption>The same search bar and Load all button appear on Liked Videos, Watch Later, and any other YouTube playlist.</figcaption>
+        </figure>
+      </section>
+
+      <section class="watch-section" aria-labelledby="more-title">
+        <h2 id="more-title">Related guides</h2>
+        <p>Also see <a href="../watch-later/">how to search YouTube Watch Later</a> or <a href="../#how-to">how to search inside any YouTube playlist</a>.</p>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <a href="../">YouTube Playlist Search</a>
+      <div class="footer-links">
+        <a href="https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo">Chrome Web Store</a>
+        <a href="https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/">Firefox Add-ons</a>
+        <a href="https://github.com/MrPanda009/yt-playlist-search">GitHub</a>
+        <a href="../privacy/">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
