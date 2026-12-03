@@ -1,5 +1,6 @@
 # 🔍 YouTube Playlist Search Extension
 
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/fdjhibinfblcmmmfaibkbbghljhjlcgo?style=flat-square&color=4285F4&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo)
 [![Firefox Add-on](https://img.shields.io/amo/v/youtube-playlist-search-ext?style=flat-square&color=FF7139&logo=firefox-browser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/youtube-playlist-search-ext/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-%E2%9D%A4-red?style=flat-square)](#)
@@ -32,6 +33,8 @@ A lightweight, **100% open-source** browser extension for **Google Chrome** and 
 ---
 
 ## 🛠️ Installation
+
+- **Google Chrome, Brave, Edge, Arc & Chromium:** [Install from the Chrome Web Store](https://chromewebstore.google.com/detail/fdjhibinfblcmmmfaibkbbghljhjlcgo)
 
 ### For Google Chrome & Chromium Browsers
 
